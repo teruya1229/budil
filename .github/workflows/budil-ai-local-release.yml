@@ -49,6 +49,10 @@ jobs:
         env:
           BUDIL_TEST_OUTPUT_DIR: ${{ runner.temp }}/budil-local-release-qa
         run: node scripts/verify-budil-ai-release-browser.mjs
+      - name: Service revenue analysis isolated Chrome (320px / 390px)
+        env:
+          BUDIL_TEST_OUTPUT_DIR: ${{ runner.temp }}/budil-local-release-qa
+        run: node scripts/verify-v41320-service-revenue-browser.mjs
       - name: Upload isolated test proofs
         if: always()
         uses: actions/upload-artifact@v4
@@ -56,6 +60,7 @@ jobs:
           name: budil-ai-local-release-qa
           path: |
             ${{ runner.temp }}/budil-local-release-qa/budil-release-390.png
+            ${{ runner.temp }}/budil-local-release-qa/service-revenue-390.png
             ${{ runner.temp }}/budil-local-release-qa/downloads/*.pdf
           if-no-files-found: ignore
           retention-days: 3
