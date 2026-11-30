@@ -188,7 +188,7 @@ const RevenueServiceAnalysis = (function factory(){
       element.innerHTML=rows.map(row=>'<li class="revenue-source-insight">'
        +'<div class="revenue-service-heading"><strong>'+escapeHtml(row.name)+'</strong><strong>'+escapeHtml(money(row.total))+'</strong></div>'
        +'<div class="revenue-service-bar"><span style="width:'+Math.min(100,Math.max(0,row.share)).toFixed(1)+'%"></span></div>'
-       +'<div class="revenue-service-stats"><span>'+row.count+'件</span><span>構成比 '+row.share.toFixed(1)+'%</span>'+(row.previousTotal!==undefined?'<span>'+escapeHtml(changeLabel(row.total,row.previousTotal))+'</span>':'')+'</div>'
+       +'<div class="revenue-service-stats"><span>'+row.count+'件</span><span>構成比 '+row.share.toFixed(1)+'%</span>'+(row.avg!==undefined?'<span>平均 '+escapeHtml(money(row.avg))+'</span>':'')+(row.previousTotal!==undefined?'<span>'+escapeHtml(changeLabel(row.total,row.previousTotal))+'</span>':'')+'</div>'
        +'</li>').join('');
     }
     compactBreakdown(familyEl,model.families,'この月の事業分野別確定売上はありません');
