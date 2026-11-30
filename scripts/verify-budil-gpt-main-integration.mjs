@@ -23,6 +23,7 @@ const revenueUiPaths=new Set([
   'index.html',
   'js/app.js',
   'js/revenue-service-analysis.js',
+  'js/revenue-service-catalog.js',
   'scripts/verify-v41320-service-revenue-insights.mjs',
   'scripts/verify-v41320-service-revenue-browser.mjs',
   'scripts/verify-budil-gpt-main-integration.mjs',
@@ -35,34 +36,40 @@ if(paths.length===revenueUiPaths.size&&paths.every(path=>revenueUiPaths.has(path
     return result.stdout;
   };
   const appPatch=getPatch('js/app.js');
-  assert.equal((appPatch.match(/^@@ /gm)||[]).length,1,'analytics must modify one app.js render hunk only');
-  const addedLines=appPatch.split('\n').filter(line=>line.startsWith('+')&&!line.startsWith('+++')).map(line=>line.slice(1).trim());
-  const removedLines=appPatch.split('\n').filter(line=>line.startsWith('-')&&!line.startsWith('---')).map(line=>line.slice(1).trim());
-  assert.deepEqual(removedLines,[
+  const removedLines=appPatch.split('\n').filter(x=>x.startsWith('-')&&!x.startsWith('---')).map(x=>x.slice(1).trim());
+  const allowedRemoved=new Set([
     'const { summary } = getRevenueContext();',
     "renderRevenueBreakdown('revenue-by-service', summary.byService);",
-    "renderRevenueBreakdown('revenue-by-source', summary.bySource);"
-  ],'no unrelated app.js removal permitted');
-  assert.deepEqual(addedLines,[
-    'const context = getRevenueContext();',
-    "if (typeof RevenueServiceAnalysis !== 'undefined') {",
-    "safeRenderSection('revenue-by-service', () => RevenueServiceAnalysis.render({",
-    'records: context.records,',
-    'expenses: Storage.getExpenseRecords(),',
-    'workOrders: Storage.getWorkOrders(),',
-    'today: context.today',
-    "}), 'サービス別・依頼元別の確定売上詳細分析');",
-    '} else {',
-    "renderRevenueBreakdown('revenue-by-service', context.summary.byService);",
-    "renderRevenueBreakdown('revenue-by-source', context.summary.bySource);",
-    '}'
-  ],'app.js may call analytics renderer only, no business modification');
+    "renderRevenueBreakdown('revenue-by-source', summary.bySource);",
+    'if (serviceEl && !serviceEl.options.length) {',
+    "serviceEl.innerHTML = RevenueBrain.SERVICES.map(s => `<option value=\"${esc(s)}\">${esc(s)}</option>`).join('');",
+    '}',
+    "document.getElementById('revenue-service').value = record.service || RevenueBrain.SERVICES[0];"
+  ]);
+  assert.ok(removedLines.every(x=>allowedRemoved.has(x)),'unreviewed business code removal');
+  for(const token of [
+    'function fillRevenueServiceOptions(',
+    'fillRevenueServiceOptions(serviceEl);',
+    'const originalService = String(record.service ||',
+    "customerSegment: document.getElementById('revenue-customer-segment')",
+    "fulfillmentMode: document.getElementById('revenue-fulfillment-mode')",
+    'documents: Storage.getDocuments()',
+    'RevenueServiceAnalysis.render('
+  ])assert.ok(appPatch.includes(token),'required reviewed app change absent '+token);
+  assert.ok(!/^\+.*\bStorage\.(?:save|add|update|delete|remove|clear)\w*\(/m.test(appPatch),
+    'new storage mutation forbidden in analytics UI');
+  assert.ok(!/^-.*\b(?:confirm|validate|duplicate|idempotency|lock)\b/mi.test(appPatch),
+    'existing safety or duplicate check must not be removed');
   const analytic=readFileSync('js/revenue-service-analysis.js','utf8');
+  const taxonomy=readFileSync('js/revenue-service-catalog.js','utf8');
+  assert.ok(taxonomy.includes('業務用エアコン天井カセット洗浄')&&taxonomy.includes('業務用エアコン天吊洗浄'),'commercial catalog entry missing');
+  assert.ok(!/\b(?:localStorage|sessionStorage|fetch|XMLHttpRequest|WebSocket)\b/.test(taxonomy),'catalog must be read only');
   assert.ok(!/\b(?:fetch|XMLHttpRequest|WebSocket|sendBeacon)\s*\(/.test(analytic),'analytics must not call network');
   assert.ok(!/\b(?:localStorage|sessionStorage)\b|Storage\.(?:save|add|update|delete)/.test(analytic),
     'analytics must not read/write browser storage directly');
   const html=readFileSync('index.html','utf8');
   assert.ok(html.includes('id="revenue-service-month"')&&html.includes('id="revenue-service-overview"'));
+  assert.ok(html.indexOf('js/revenue-service-catalog.js?')<html.indexOf('js/revenue-service-analysis.js?'),'catalog load order');
   assert.ok(html.indexOf('js/revenue-service-analysis.js?')<html.indexOf('js/app.js?'),
     'analytics logic must load before app.js');
   const statusText=readFileSync('status.md','utf8');
