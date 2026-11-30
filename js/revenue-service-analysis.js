@@ -204,26 +204,29 @@ const RevenueServiceAnalysis = (function factory(){
         const statusLabel={recorded:'売上欄で指定',suggested:'記録からの候補・要確認',
           mixed:'複合・金額配分未確認',unidentified:'具体的サービス未特定'};
         const rows=row.details.map(d=>{
-          const status=statusLabel[d.status]||'要確認';
+          const state=(statusLabel[d.status]||'要確認');
           const candidates=d.candidates.length>1?'候補：'+d.candidates.join('／')+'。金額は配分していません。':'';
-          return '<tr><td>'+escapeHtml(d.date)+'</td>'
-           +'<td>'+escapeHtml(d.customer)+'</td>'
-           +'<td>'+escapeHtml(d.detail)+'<small class="revenue-service-proof">'+escapeHtml(d.origin)+'（元の分類：'+escapeHtml(d.sourceService)+'）</small></td>'
-           +'<td>'+escapeHtml(status)+(candidates?'<small class="revenue-service-proof">'+escapeHtml(candidates)+'</small>':'')+'</td>'
-           +'<td>'+escapeHtml(d.customerSegment)+'</td>'
-           +'<td>'+escapeHtml(d.fulfillmentMode)+'</td>'
-           +'<td>'+escapeHtml(d.source)+'</td>'
-           +'<td class="revenue-service-money">'+escapeHtml(money(d.amount))+'</td>'
-           +'<td class="revenue-service-money">'+escapeHtml(d.linkedCost==null?'未紐づき':money(d.linkedCost))+'</td></tr>';
+          const details=escapeHtml(d.detail)+'<small class="revenue-service-proof">'+escapeHtml(d.origin)+'（元の分類：'+escapeHtml(d.sourceService)+'）</small>';
+          const explanation=escapeHtml(state)+(candidates?'<small class="revenue-service-proof">'+escapeHtml(candidates)+'</small>':'');
+          const cells=[
+            escapeHtml(d.date),escapeHtml(d.customer),details,explanation,
+            escapeHtml(d.customerSegment),escapeHtml(d.fulfillmentMode),escapeHtml(d.source),
+            escapeHtml(money(d.amount)),escapeHtml(d.linkedCost==null?'未紐づき':money(d.linkedCost))
+          ];
+          return '<tr>'+cells.map((value,index)=>'<td'+(index>6?' class="revenue-service-money"':'')+'>'+value+'</td>').join('')+'</tr>';
         }).join('');
-        return '<li class="revenue-service-item">'
-          +'<div class="revenue-service-heading"><div><strong>'+escapeHtml(row.name)+'</strong>'+(review?'<span class="revenue-service-warning">要確認 '+(row.suggestedCount+row.unknownCount+row.mixedCount)+'件</span>':'')+'</div><strong class="revenue-service-amount">'+escapeHtml(money(row.total))+'</strong></div>'
-          +'<div class="revenue-service-bar" role="img" aria-label="'+escapeHtml(row.name+'の売上構成比'+share+'"><span style="width:'+bar+'%"></span></div>'
-          +'<div class="revenue-service-stats"><span>事業分野 '+escapeHtml(row.family)+'</span><span>構成比 '+escapeHtml(share)+'</span><span>'+row.count+'件</span><span>平均 '+escapeHtml(money(row.avg))+'</span></div>'
-          +'<div class="revenue-service-substats"><span>'+escapeHtml(changeLabel(row.total,row.previousTotal))+'</span><span>登録経費 '+escapeHtml(money(row.cost))+'（紐づき '+row.costCovered+'/'+row.count+'件）</span><span>登録分差引 '+escapeHtml(money(row.total-row.cost))+' ※暫定</span></div>'
-          +'<details class="revenue-service-details"><summary>明細 '+row.count+'件を見る'+(review?'（分類根拠を確認）':'')+'</summary>'
-          +'<div class="revenue-service-table-scroll"><table><thead><tr><th>作業日</th><th>顧客</th><th>記録された作業・品目</th><th>分類根拠・状態</th><th>顧客区分</th><th>提供形態</th><th>依頼元</th><th>確定売上</th><th>登録経費</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
-          +'</details></li>';
+        const reviewCount=row.suggestedCount+row.unknownCount+row.mixedCount;
+        const mark=review?'<span class="revenue-service-warning">要確認 '+reviewCount+'件</span>':'';
+        return [
+          '<li class="revenue-service-item">',
+          '<div class="revenue-service-heading"><div><strong>',escapeHtml(row.name),'</strong>',mark,'</div><strong class="revenue-service-amount">',escapeHtml(money(row.total)),'</strong></div>',
+          '<div class="revenue-service-bar"><span style="width:',bar,'%"></span></div>',
+          '<div class="revenue-service-stats"><span>事業分野 ',escapeHtml(row.family),'</span><span>構成比 ',escapeHtml(share),'</span><span>',row.count,'件</span><span>平均 ',escapeHtml(money(row.avg)),'</span></div>',
+          '<div class="revenue-service-substats"><span>',escapeHtml(changeLabel(row.total,row.previousTotal)),'</span><span>登録経費 ',escapeHtml(money(row.cost)),'（紐づき ',row.costCovered,'/',row.count,'件）</span><span>登録分差引 ',escapeHtml(money(row.total-row.cost)),' ※暫定</span></div>',
+          '<details class="revenue-service-details"><summary>明細 ',row.count,'件を見る',review?'（分類根拠を確認）':'','</summary>',
+          '<div class="revenue-service-table-scroll"><table><thead><tr><th>作業日</th><th>顧客</th><th>記録された作業・品目</th><th>分類根拠・状態</th><th>顧客区分</th><th>提供形態</th><th>依頼元</th><th>確定売上</th><th>登録経費</th></tr></thead><tbody>',rows,'</tbody></table></div>',
+          '</details></li>'
+        ].join('');
       }).join('');
     }
     compactBreakdown(source,model.sources,'この月の確定売上明細はありません。');
