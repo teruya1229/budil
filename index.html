@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Budil - AI経営脳みそ</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="css/style.css?v=4.13.20">
+  <link rel="stylesheet" href="css/style.css?v=20261130service1">
   <link rel="stylesheet" href="css/budil-gpt-offline.css?v=20261118natural1">
   <link rel="stylesheet" href="css/unimat-tax-ui.css?v=20261113vat1">
 </head>
@@ -2481,13 +2481,18 @@
         </div>
 
         <div class="revenue-analysis-breakdown">
-          <div class="card">
-            <h2>サービス別売上（今月）</h2>
-            <ul id="revenue-by-service" class="revenue-breakdown-list"></ul>
+          <div class="card revenue-service-analysis-card">
+            <h2>サービス別売上の詳細分析</h2>
+            <div class="revenue-service-month-row">
+              <label for="revenue-service-month">対象月（確定明細）</label>
+              <select id="revenue-service-month" aria-label="サービス別売上の対象月"></select>
+            </div>
+            <div id="revenue-service-overview" aria-live="polite"></div>
+            <ul id="revenue-by-service" class="revenue-breakdown-list revenue-service-list"></ul>
           </div>
-          <div class="card">
-            <h2>依頼元別売上（今月）</h2>
-            <ul id="revenue-by-source" class="revenue-breakdown-list"></ul>
+          <div class="card revenue-source-analysis-card">
+            <h2>依頼元別売上（選択月・確定明細）</h2>
+            <ul id="revenue-by-source" class="revenue-breakdown-list revenue-service-source-list"></ul>
           </div>
         </div>
       </section>
@@ -4305,6 +4310,7 @@
   <script src="js/payment-brain.js?v=4.13.20"></script>
   <script src="js/revenue-brain.js?v=20261113-unimat1"></script>
   <script src="js/revenue-summary-brain.js?v=4.13.20"></script>
+  <script src="js/revenue-service-analysis.js?v=20261130details1"></script>
   <script src="js/reception-brain.js?v=20261113-unimat1"></script>
   <script src="js/map-brain.js?v=4.13.20"></script>
   <script src="js/calendar-candidate-brain.js?v=4.13.20"></script>
@@ -4324,7 +4330,7 @@
   <script src="js/data-backup.js?v=4.13.20"></script>
   <script src="js/budil-cloud.js?v=20261126invoiceai1"></script>
   <script src="js/budil-cloud-restore.js?v=20261106restore1"></script>
-  <script src="js/app.js?v=4.13.20"></script>
+  <script src="js/app.js?v=20261130service1"></script>
   <script src="js/unimat-tax-ui.js?v=20261113vat1"></script>
   <script src="js/customer-resolve-entrypoint.js?v=20261106a"></script>
   <script src="js/budil-gpt-readonly.js?v=20261112workdate1"></script>
