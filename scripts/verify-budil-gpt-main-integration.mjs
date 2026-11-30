@@ -23,6 +23,7 @@ const revenueUiPaths=new Set([
   'js/app.js',
   'js/revenue-service-analysis.js',
   'scripts/verify-v41320-service-revenue-insights.mjs',
+  'scripts/verify-v41320-service-revenue-browser.mjs',
   'scripts/verify-budil-gpt-main-integration.mjs'
 ]);
 if(paths.length===revenueUiPaths.size&&paths.every(path=>revenueUiPaths.has(path))){
@@ -66,7 +67,14 @@ if(paths.length===revenueUiPaths.size&&paths.every(path=>revenueUiPaths.has(path
   const workflowPatch=getPatch('.github/workflows/budil-ai-local-release.yml');
   const wfAdds=workflowPatch.split('\n').filter(line=>line.startsWith('+')&&!line.startsWith('+++'));
   const wfRemoves=workflowPatch.split('\n').filter(line=>line.startsWith('-')&&!line.startsWith('---'));
-  assert.deepEqual(wfAdds,['+          node scripts/verify-v41320-service-revenue-insights.mjs']);
+  assert.deepEqual(wfAdds,[
+    '+          node scripts/verify-v41320-service-revenue-insights.mjs',
+    '+      - name: Service revenue analysis isolated Chrome (320px / 390px)',
+    '+        env:',
+    '+          BUDIL_TEST_OUTPUT_DIR: ${{ runner.temp }}/budil-local-release-qa',
+    '+        run: node scripts/verify-v41320-service-revenue-browser.mjs',
+    '+            ${{ runner.temp }}/budil-local-release-qa/service-revenue-390.png'
+  ]);
   assert.equal(wfRemoves.length,0,'existing GPT workflow checks cannot be removed');
   assert.ok(workflow.includes('node scripts/verify-budil-gpt-main-integration.mjs'),
     'GPT security integration test must still execute');
