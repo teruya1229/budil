@@ -460,6 +460,7 @@ const WorkCompletionBrain = {
       paymentMethod: String(input.paymentMethod || '').trim(),
       ...paymentFields
     };
+    if(input.serviceClassificationConfirmed===true)payload.serviceClassificationConfirmed=true;
     if (input.grossMarginRate !== '' && input.grossMarginRate != null) {
       const rate = Number(input.grossMarginRate);
       if (!Number.isNaN(rate)) payload.grossMarginRate = rate;

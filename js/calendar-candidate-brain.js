@@ -1569,13 +1569,15 @@ const CalendarCandidateBrain = {
     const source = typeof ReceptionBrain !== 'undefined'
       ? ReceptionBrain.matchRevenueSource(c.source)
       : c.source;
-    const service = typeof ReceptionBrain !== 'undefined'
+    const classification=typeof RevenueServiceCatalog!=='undefined'?RevenueServiceCatalog.classifyInput(c.serviceText):null;
+    const service = classification?classification.value:(typeof ReceptionBrain !== 'undefined'
       ? ReceptionBrain.matchRevenueService(c.serviceText)
-      : c.serviceText;
+      : c.serviceText);
     const payload = {
       workDate: c.scheduledDate || now.slice(0, 10),
       customerName: c.customerName,
       service,
+      ...(classification?{actualService:c.serviceText,serviceClassificationStatus:classification.status}:{}),
       source,
       amount: Number(c.estimateAmount || 0),
       status: '確定',

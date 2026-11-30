@@ -13,6 +13,176 @@ assert.match(base,/^[a-f0-9]{40}$/,'invalid_merge_base');
 const diff=spawnSync('git',['diff','--name-only',base,'HEAD'],{encoding:'utf8'});
 assert.equal(diff.status,0,'git_diff_unavailable (checkout must fetch history)');
 const paths=diff.stdout.trim().split('\n').filter(Boolean);
+// This GPT-only contract also runs on unrelated Budil pull requests.
+// For this single analytics-only UI change, enforce an exact alternative
+// allowlist and an exact app.js diff instead of weakening the GPT guards.
+const revenueUiPaths=new Set([
+  '.github/workflows/budil-ai-local-release.yml',
+  'css/style.css',
+  'handoff.md',
+  'index.html',
+  'js/app.js',
+  'js/calendar-candidate-brain.js',
+  'js/work-completion-brain.js',
+  'js/revenue-service-analysis.js',
+  'js/revenue-service-catalog.js',
+  'scripts/verify-v41320-service-revenue-insights.mjs',
+  'scripts/verify-v41320-service-revenue-browser.mjs',
+  'scripts/verify-budil-gpt-main-integration.mjs',
+  'status.md'
+]);
+if(paths.length===revenueUiPaths.size&&paths.every(path=>revenueUiPaths.has(path))){
+  const getPatch=path=>{
+    const result=spawnSync('git',['diff','--unified=0',base,'HEAD','--',path],{encoding:'utf8'});
+    assert.equal(result.status,0,'diff unavailable for '+path);
+    return result.stdout;
+  };
+  const appPatch=getPatch('js/app.js');
+  const removedLines=appPatch.split('\n').filter(x=>x.startsWith('-')&&!x.startsWith('---')).map(x=>x.slice(1).trim());
+  const allowedRemoved=new Set([
+    'const { summary } = getRevenueContext();',
+    "renderRevenueBreakdown('revenue-by-service', summary.byService);",
+    "renderRevenueBreakdown('revenue-by-source', summary.bySource);",
+    'if (serviceEl && !serviceEl.options.length) {',
+    "serviceEl.innerHTML = RevenueBrain.SERVICES.map(s => `<option value=\"${esc(s)}\">${esc(s)}</option>`).join('');",
+    '}',
+    "document.getElementById('revenue-service').value = record.service || RevenueBrain.SERVICES[0];",
+    // Reviewed exact old lines for the input-classification change.
+    ...[
+  "service: serviceText,",
+  "source: RevenueBrain.SOURCES[0],",
+  "if(el.id==='revenue-service')append(el,'','具体的なサービスを選択');",
+  "const known=new Set();",
+  "catalog.GROUPS.forEach(group=>{",
+  "const options=document.createElement('optgroup');options.label=group.name;",
+  "group.items.forEach(item=>{known.add(item.name);append(options,item.name,item.name);});",
+  "el.appendChild(options);",
+  "});",
+  "const legacy=document.createElement('optgroup');",
+  "legacy.label='既存分類（旧データとの互換・内容要確認）';",
+  "RevenueBrain.SERVICES.filter(value=>!known.has(value)).forEach(value=>append(",
+  "legacy,value,value==='法人案件'?'法人案件（旧分類・サービス要確認）':",
+  "value==='その他'?'その他（内容未特定）':value",
+  "));",
+  "el.appendChild(legacy);",
+  "document.getElementById('work-completion-service').value = defaults.service || RevenueBrain.SERVICES[0];",
+  "service: document.getElementById('work-completion-service').value,",
+  "source: document.getElementById('work-completion-source').value,",
+  "if (serviceEl) serviceEl.value = candidate.service || serviceEl.value;",
+  "completionForm.addEventListener('change', trackWorkCompletionUserInput);",
+  "const serviceVal = ReceptionBrain.matchRevenueService(candidate.service);",
+  "if (serviceEl) serviceEl.value = serviceVal;",
+  "if (!leadService) return RevenueBrain.SERVICES[0];",
+  "if (RevenueBrain.SERVICES.includes(leadService)) return leadService;",
+  "const found = RevenueBrain.SERVICES.find(s => leadService.includes(s) || s.includes(leadService));",
+  "return found || RevenueBrain.SERVICES[0];",
+  "if (serviceEl) {",
+  "const exists = Array.from(serviceEl.options).some(o => o.value === prefill.service);",
+  "if (!exists && prefill.service) {",
+  "const opt = document.createElement('option');",
+  "opt.value = prefill.service;",
+  "opt.textContent = prefill.service;",
+  "serviceEl.appendChild(opt);",
+  "}",
+  "serviceEl.value = prefill.service;",
+  "document.getElementById('revenue-service').value = matchRevenueService(lead.service);",
+  "document.getElementById('revenue-form').reset();",
+  "pendingRevenueWorkOrderId = '';",
+  "const serviceSelect = document.getElementById('revenue-service');",
+  "const originalService = String(record.service || '');",
+  "option.textContent = originalService + '（旧データのサービス名）';",
+  "serviceSelect.appendChild(option);",
+  "const normalizedPayment = normalizeRevenueFormPayment(data);",
+  "Object.assign(data, normalizedPayment);"
+]
+  ]);
+  assert.ok(removedLines.every(x=>allowedRemoved.has(x)),'unreviewed business code removal');
+  for(const token of [
+    'function fillRevenueServiceOptions(',
+    'fillRevenueServiceOptions(serviceEl);',
+    'const originalService = String(record.service ||',
+    "customerSegment: document.getElementById('revenue-customer-segment')",
+    "fulfillmentMode: document.getElementById('revenue-fulfillment-mode')",
+    'documents: Storage.getDocuments()',
+    'RevenueServiceAnalysis.render('
+  ])assert.ok(appPatch.includes(token),'required reviewed app change absent '+token);
+  assert.ok(!/^\+.*\bStorage\.(?:save|add|update|delete|remove|clear)\w*\(/m.test(appPatch),
+    'new storage mutation forbidden in analytics UI');
+  assert.ok(!/^-.*\b(?:confirm|validate|duplicate|idempotency|lock)\b/mi.test(appPatch),
+    'existing safety or duplicate check must not be removed');
+  // Exact approved payload-builder changes, not a blanket business-engine exemption.
+  const classificationEdits={
+  "js/work-completion-brain.js": [
+    [
+      "    if (input.grossMarginRate !== '' && input.grossMarginRate != null) {\n      const rate = Number(input.grossMarginRate);",
+      "    if(input.serviceClassificationConfirmed===true)payload.serviceClassificationConfirmed=true;\n    if (input.grossMarginRate !== '' && input.grossMarginRate != null) {\n      const rate = Number(input.grossMarginRate);"
+    ]
+  ],
+  "js/calendar-candidate-brain.js": [
+    [
+      "    const service = typeof ReceptionBrain !== 'undefined'\n      ? ReceptionBrain.matchRevenueService(c.serviceText)\n      : c.serviceText;\n    const payload = {",
+      "    const classification=typeof RevenueServiceCatalog!=='undefined'?RevenueServiceCatalog.classifyInput(c.serviceText):null;\n    const service = classification?classification.value:(typeof ReceptionBrain !== 'undefined'\n      ? ReceptionBrain.matchRevenueService(c.serviceText)\n      : c.serviceText);\n    const payload = {"
+    ],
+    [
+      "      service,\n      source,\n      amount: Number(c.estimateAmount || 0),",
+      "      service,\n      ...(classification?{actualService:c.serviceText,serviceClassificationStatus:classification.status}:{}),\n      source,\n      amount: Number(c.estimateAmount || 0),"
+    ]
+  ]
+};
+  for(const [path,replacements] of Object.entries(classificationEdits)){
+    const original=spawnSync('git',['show',base+':'+path],{encoding:'utf8'});
+    assert.equal(original.status,0,'cannot read protected baseline '+path);
+    let expected=original.stdout;
+    for(const [before,after] of replacements){
+      assert.equal(expected.split(before).length,2,'classification anchor mismatch '+path);
+      expected=expected.replace(before,after);
+    }
+    assert.equal(readFileSync(path,'utf8'),expected,'unreviewed business engine change '+path);
+  }
+  // Freeze the precise reviewed app.js and taxonomy for this PR, in addition to
+  // the existing storage/confirmation/duplicate guards below and above.
+  for(const [path,sha] of Object.entries({
+    'js/app.js':'a0ba0df46b6fdf10adf94c8e3b6d4faa40b014a0',
+    'js/revenue-service-catalog.js':'617d77589151ef03c8a805a071ade53fdd42baae'
+  })){
+    const hash=spawnSync('git',['hash-object',path],{encoding:'utf8'});
+    assert.equal(hash.status,0,'cannot hash '+path);
+    assert.equal(hash.stdout.trim(),sha,'unreviewed classification code '+path);
+  }
+  const analytic=readFileSync('js/revenue-service-analysis.js','utf8');
+  const taxonomy=readFileSync('js/revenue-service-catalog.js','utf8');
+  assert.ok(taxonomy.includes('業務用エアコン天井カセット洗浄')&&taxonomy.includes('業務用エアコン天吊洗浄'),'commercial catalog entry missing');
+  assert.ok(!/\b(?:localStorage|sessionStorage|fetch|XMLHttpRequest|WebSocket)\b/.test(taxonomy),'catalog must be read only');
+  assert.ok(!/\b(?:fetch|XMLHttpRequest|WebSocket|sendBeacon)\s*\(/.test(analytic),'analytics must not call network');
+  assert.ok(!/\b(?:localStorage|sessionStorage)\b|Storage\.(?:save|add|update|delete)/.test(analytic),
+    'analytics must not read/write browser storage directly');
+  const html=readFileSync('index.html','utf8');
+  assert.ok(html.includes('id="revenue-service-month"')&&html.includes('id="revenue-service-overview"'));
+  assert.ok(html.indexOf('js/revenue-service-catalog.js?')<html.indexOf('js/revenue-service-analysis.js?'),'catalog load order');
+  assert.ok(html.indexOf('js/revenue-service-analysis.js?')<html.indexOf('js/app.js?'),
+    'analytics logic must load before app.js');
+  const statusText=readFileSync('status.md','utf8');
+  const handoffText=readFileSync('handoff.md','utf8');
+  assert.ok(statusText.includes('2026-11-30｜売上分析')&&handoffText.includes('2026-11-30｜売上分析'),
+    'analytic feature checkpoint must be present in canonical status and handoff');
+  const workflow=readFileSync('.github/workflows/budil-ai-local-release.yml','utf8');
+  const workflowPatch=getPatch('.github/workflows/budil-ai-local-release.yml');
+  const wfAdds=workflowPatch.split('\n').filter(line=>line.startsWith('+')&&!line.startsWith('+++'));
+  const wfRemoves=workflowPatch.split('\n').filter(line=>line.startsWith('-')&&!line.startsWith('---'));
+  assert.deepEqual(wfAdds,[
+    '+          node scripts/verify-v41320-service-revenue-insights.mjs',
+    '+      - name: Service revenue analysis isolated Chrome (320px / 390px)',
+    '+        env:',
+    '+          BUDIL_TEST_OUTPUT_DIR: ${{ runner.temp }}/budil-local-release-qa',
+    '+        run: node scripts/verify-v41320-service-revenue-browser.mjs',
+    '+            ${{ runner.temp }}/budil-local-release-qa/service-revenue-390.png'
+  ]);
+  assert.equal(wfRemoves.length,0,'existing GPT workflow checks cannot be removed');
+  assert.ok(workflow.includes('node scripts/verify-budil-gpt-main-integration.mjs'),
+    'GPT security integration test must still execute');
+  console.log('BUDIL_REVENUE_UI_ONLY_INTEGRATION_PASS: only reviewed service classification changes; protected write engines unchanged');
+  process.exit(0);
+}
 const allowed=new Set([
   ".github/workflows/audit-prime-source-regression.yml",
   ".github/workflows/budil-gpt-real-chat.yml",

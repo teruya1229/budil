@@ -1,5 +1,40 @@
 # Budil handoff
 
+## 2026-11-30｜PR #39 その他の新規発生防止・入力経路統一（本番未反映）
+
+- 本人決定：過去の「その他」は本人が手動分類。今後は具体サービスを優先し、内容不明は要確認・複合は配分未確認として原文を保持する。
+- 開発：新規売上と作業完了の旧「その他」「法人案件」選択肢を除外。受付・作業予定・営業先・請求品目・当日簡易入力・過去分復元で共通分類候補。既存売上の旧分類は編集時のみ保持し、手動確認済み分類を優先する。
+- 保護：売上額、経費、請求、入金、重複防止、確定確認、Storage、DB、Google・GPTの書込処理は変更しない。過去売上の一括再分類は行わない。
+- 検証：分類の追加15アサーション・4 JSの構文を隔離確認。既存CIの厳密な変更検査に、承認済み分類変更だけを追加。最新HEADの9系統CI・隔離Chromeの結果は反映後に読み戻す。本番公開は未承認。本人データと物理端末は未検証。
+
+## 2026-11-30｜接続再開チェックポイント｜PR #39
+
+- GOAL：旧「その他」を本当のサービスへ根拠付き分類し、業務用エアコン等を7分野の4軸分析に載せる。売上二重計上と誤判定禁止
+- CURRENT：`teruya1229/budil` Draft PR #39、branch `feat/service-revenue-insights-20261130`。main `def6ab94cf1427c0e885a75d9066281e92626b2d` のまま（本番未公開）。コードレビュー時点 HEAD `ea29372841fc80cde71f6366f3c44d09ecd95caf`
+- CHANGE：200Vを製品仕様とする業務用エアコン洗浄メモを、電源工事との複合と誤判定しないよう最小修正。明確な200V切替工事は別候補として拾い、2サービスを同一売上で重複計上しない
+- TEST：最終コード HEAD で Actions 9/9 SUCCESS、release candidate run `46413422310` SUCCESS。PRレビュー `6111691530`。単体テストに仕様電圧／電源工事を追加
+- GAP：本番の「その他 395,330円」の実データ内訳は不明。Browser番頭の `bc_budil_read` は2026-09-12版 `STALE_SNAPSHOT` であり現在値ではない。共有Chrome caller-origin未認証（候補4件）を回避しない
+- NEXT：開発レビューは終了。本人から本番公開の対象差分承認があればPR #39をmainへマージしGitHub Pagesデプロイ・PC/320/390px検品。現行本人データのREADで分類可能額/未特定額/複合額を別々に実測。本人の明示許可なしに顧客売上を書き換えない
+
+## 2026-11-30｜PR #39 事業分類全面補強（本番未反映）
+
+- GOAL：事業分野・具体サービスを全BC事業分野へ展開し、旧「その他」に隠れている実作業と未特定を区別する。法人は「サービス種別」ではなく顧客区分
+- CURRENT：mainは着手時 `def6ab94cf1427c0e885a75d9066281e92626b2d`、Draft PR #39 branch `feat/service-revenue-insights-20261130`。本人は開発続行を承認、本番公開の承認なし
+- IMPLEMENTATION：`js/revenue-service-catalog.js`新設（7事業分野、家庭用・業務用エアコン、清掃、電気、家電、設備、AI）、`js/revenue-service-analysis.js`改修（確定売上・同一IDリンク・分類状態・複合／未特定・経費／合計照合）、`js/app.js`のサービス選択＆任意顧客区分／提供形態＆documents READ、`index.html`の4軸表示、`css/style.css`。保存エンジン・旧9分類・売上/請求の正本・価格を変更しない
+- TEST：`scripts/verify-v41320-service-revenue-insights.mjs`（天カセ、実メモ、請求書、未特定、複合、集計一致）、`scripts/verify-v41320-service-revenue-browser.mjs`（320/390・分類候補/未特定/複合の表示・月切替）。`scripts/verify-budil-gpt-main-integration.mjs`は対象UIの差分のみを承認し、Storage/API側のWRITEを拒否
+- PROTECTION：既存実データのmigrationや強制サービス更新なし。売上1行＝1分類、商品/施工の重複配分なし。候補は確認待ちを明示。提供形態・顧客区分を過去データから勝手に決めない
+- GAP：PR #39最終HEADでGitHub Actions9系統とChrome QAを読み戻し。本人現行ローカル売上を読めていないため「その他395,330円」の内訳結果は未知。本番公開／共有Chrome・物理iPhoneは別承認で未実施
+- NEXT：最新PR HEADの全CIを合格させ差分レビューで保存。公開を求められた場合だけmainへ反映し、ライブUIで「その他」や業務用エアコンが実測できるか確認
+
+## 2026-11-30｜売上分析サービス別詳細（PR #39／開発ブランチ）
+
+- GOAL：「サービス別売上（今月）」がカテゴリ＋金額だけの状態を解消し、経営上の分析材料を増やす
+- SOURCE：main着手時 `def6ab94cf1427c0e885a75d9066281e92626b2d`。branch `feat/service-revenue-insights-20261130`。PR: https://github.com/teruya1229/budil/pull/39
+- 主要変更：`js/revenue-service-analysis.js` 新規、`js/app.js` は描画部1か所の最小差分、`index.html` 月選択と概要、`css/style.css` レスポンシブ表示、Unit/Chromeテスト、CIへの追加
+- 規則：確定／完了の売上明細に限定。売上データや原価を変更しない。登録済み経費のみ表示し、粗利と断定しない。依頼元別内訳も同じ集計母集団
+- 検証：GitHub Actions release candidateの `Unit and preserved PDF tests` と `Service revenue analysis isolated Chrome (320px / 390px)`、他8系統の既存回帰を最終HEADで全件確認。Chromeは架空データ・隔離プロファイルで実施、本人Chromeとは区別
+- NEXT：落ちたテストがあれば原因に限定して修正し、CI全件成功後にPRレビュー。本番マージ／公開は別承認、公開後は公開URLの配信版・本人実データ・PC/スマホ実機を検品
+
 ## 2026-11-26｜PR #37 GPTアカウント安全改善（main未反映）
 
 - GOAL：Budil GPTで通常の連続会話UXを維持しながら、別アカウントへの同意・応答混入と古いGoogle予定照合操作を防ぐ

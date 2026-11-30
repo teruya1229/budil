@@ -4590,7 +4590,9 @@
     const payload = {
       workDate: workDate || TODAY(),
       customerName,
-      service: serviceText,
+      service: RevenueServiceCatalog.classifyInput(serviceText).value,
+      actualService: serviceText,
+      serviceClassificationConfirmed: RevenueServiceCatalog.classifyInput(serviceText).status==='suggested',
       source: RevenueBrain.SOURCES[0],
       amount,
       grossMarginRate: '',
@@ -11836,13 +11838,48 @@
     return `<span class="work-completion-status-badge ${cls}">${esc(label)}</span>`;
   }
 
+  function fillRevenueServiceOptions(el) {
+    if (!el || el.options.length) return;
+    const catalog = typeof RevenueServiceCatalog !== 'undefined' ? RevenueServiceCatalog : null;
+    if (!catalog) {
+      el.innerHTML = RevenueBrain.SERVICES.map(value => `<option value="${esc(value)}">${esc(value)}</option>`).join('');
+      return;
+    }
+    function append(parent,value,label) {
+      const option=document.createElement('option');
+      option.value=value;option.textContent=label;parent.appendChild(option);
+    }
+    append(el,'','具体的なサービスを選択');
+    catalog.GROUPS.forEach(group=>{
+      const options=document.createElement('optgroup');options.label=group.name;
+      group.items.forEach(item=>append(options,item.name,item.name));
+      el.appendChild(options);
+    });
+    const review=document.createElement('optgroup');
+    review.label='分類確認が必要な場合';
+    append(review,catalog.MIXED,catalog.MIXED);
+    append(review,catalog.PENDING,catalog.PENDING);
+    el.appendChild(review);
+  }
+  function clearRevenueLegacyOptions(el){
+    if(!el)return;
+    el.querySelectorAll('[data-legacy-service]').forEach(option=>option.remove());
+    delete el.dataset.sourceServiceText;
+    delete el.dataset.manualServiceSelection;
+  }
+  function prefillRevenueService(el,...texts){
+    if(!el)return;
+    clearRevenueLegacyOptions(el);
+    const raw=texts.map(x=>String(x||'').trim()).filter(Boolean);
+    el.dataset.sourceServiceText=raw.join(' / ');
+    el.value=raw.length?RevenueServiceCatalog.classifyInput(...raw).value:'';
+  }
+
   function fillWorkCompletionSelects() {
     const serviceEl = document.getElementById('work-completion-service');
     const sourceEl = document.getElementById('work-completion-source');
     const methodEl = document.getElementById('work-completion-payment-method');
-    if (serviceEl && !serviceEl.options.length) {
-      serviceEl.innerHTML = RevenueBrain.SERVICES.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
-    }
+    fillRevenueServiceOptions(serviceEl);
     fillSourceSelectOptions(sourceEl);
     if (methodEl && methodEl.options.length <= 1) {
       const basic = WorkCompletionBrain.PAYMENT_METHODS
@@ -12032,7 +12069,7 @@
     document.getElementById('work-completion-date').value = defaults.workDate;
     document.getElementById('work-completion-customer').value = defaults.customerName;
     document.getElementById('work-completion-actual-service').value = defaults.actualService;
-    document.getElementById('work-completion-service').value = defaults.service || RevenueBrain.SERVICES[0];
+    prefillRevenueService(document.getElementById('work-completion-service'),defaults.actualService);
     fillSourceSelectOptions(document.getElementById('work-completion-source'), defaults.source || RevenueBrain.SOURCES[0]);
     document.getElementById('work-completion-amount').value = defaults.amount;
     document.getElementById('work-completion-gross-rate').value = defaults.grossMarginRate;
@@ -12135,6 +12172,7 @@
         customerName: document.getElementById('work-completion-customer').value.trim(),
         actualService: document.getElementById('work-completion-actual-service').value.trim(),
         service: document.getElementById('work-completion-service').value,
+        serviceClassificationConfirmed: !!RevenueServiceCatalog.lookup(document.getElementById('work-completion-service').value),
         source: document.getElementById('work-completion-source').value,
         amount: Number(document.getElementById('work-completion-amount').value) || 0,
         grossMarginRate: document.getElementById('work-completion-gross-rate').value,
@@ -12669,7 +12707,7 @@
     document.getElementById('revenue-work-date').value = candidate.workDate || TODAY();
     document.getElementById('revenue-customer').value = candidate.customerName || '';
     const serviceEl = document.getElementById('revenue-service');
-    if (serviceEl) serviceEl.value = candidate.service || serviceEl.value;
+    prefillRevenueService(serviceEl,wo.serviceText);
     const sourceEl = document.getElementById('revenue-source');
     if (sourceEl) fillSourceSelectOptions(sourceEl, candidate.source || sourceEl.value);
     applyRevenueGrossMarginDefault({ force: true });
@@ -12846,6 +12884,11 @@
       completionForm.addEventListener('submit', submitWorkCompletion);
       completionForm.addEventListener('input', trackWorkCompletionUserInput);
       completionForm.addEventListener('change', trackWorkCompletionUserInput);
+      const serviceEl=document.getElementById('work-completion-service');
+      serviceEl?.addEventListener('change',()=>{serviceEl.dataset.manualServiceSelection='1';});
+      document.getElementById('work-completion-actual-service')?.addEventListener('input',event=>{
+        if(serviceEl&&!serviceEl.dataset.manualServiceSelection)prefillRevenueService(serviceEl,event.target.value);
+      });
     }
     const cancelForm = document.getElementById('work-cancel-form');
     if (cancelForm && !cancelForm.dataset.bound) {
@@ -18929,7 +18972,7 @@
     }
     const candidate = ReceptionBrain.buildRevenueCandidate(intake);
     const workDate = candidate.workDate || ReceptionBrain.extractWorkDate(intake) || TODAY();
-    const serviceVal = ReceptionBrain.matchRevenueService(candidate.service);
+    const serviceVal = RevenueServiceCatalog.classifyInput(candidate.service).value;
     const sourceVal = ReceptionBrain.matchRevenueSource(candidate.source);
     const prefillForm = {
       workDate,
@@ -18959,7 +19002,7 @@
     document.getElementById('revenue-work-date').value = workDate;
     document.getElementById('revenue-customer').value = candidate.customerName || '';
     const serviceEl = document.getElementById('revenue-service');
-    if (serviceEl) serviceEl.value = serviceVal;
+    prefillRevenueService(serviceEl,candidate.service);
     const sourceEl = document.getElementById('revenue-source');
     if (sourceEl) fillSourceSelectOptions(sourceEl, sourceVal);
     applyRevenueGrossMarginDefault({ force: true });
@@ -20198,10 +20241,7 @@
   }
 
   function matchRevenueService(leadService) {
-    if (!leadService) return RevenueBrain.SERVICES[0];
-    if (RevenueBrain.SERVICES.includes(leadService)) return leadService;
-    const found = RevenueBrain.SERVICES.find(s => leadService.includes(s) || s.includes(leadService));
-    return found || RevenueBrain.SERVICES[0];
+    return leadService ? RevenueServiceCatalog.classifyInput(leadService).value : '';
   }
 
   function buildLeadPayloadFromRevenueFields(fields) {
@@ -20776,16 +20816,10 @@
     document.getElementById('revenue-work-date').value = prefill.workDate;
     document.getElementById('revenue-customer').value = prefill.customerName;
     const serviceEl = document.getElementById('revenue-service');
-    if (serviceEl) {
-      const exists = Array.from(serviceEl.options).some(o => o.value === prefill.service);
-      if (!exists && prefill.service) {
-        const opt = document.createElement('option');
-        opt.value = prefill.service;
-        opt.textContent = prefill.service;
-        serviceEl.appendChild(opt);
-      }
-      serviceEl.value = prefill.service;
-    }
+    const itemNames=(Array.isArray(doc.items)?doc.items:[]).map(item=>item.name).filter(Boolean);
+    const itemClassification=RevenueServiceCatalog.classifyInput(...itemNames);
+    prefillRevenueService(serviceEl,...(itemClassification.status==='unidentified'?[prefill.service]:itemNames));
+    if(serviceEl)serviceEl.dataset.sourceServiceText=[prefill.service,...itemNames].filter(Boolean).join(' / ');
     document.getElementById('revenue-amount').value = prefill.amount;
     document.getElementById('revenue-status').value = prefill.status;
     writeRevenuePaymentFieldsToForm(prefill);
@@ -21189,7 +21223,7 @@
     document.getElementById('btn-revenue-cancel').classList.add('hidden');
     document.getElementById('revenue-work-date').value = TODAY();
     document.getElementById('revenue-customer').value = lead.company || '';
-    document.getElementById('revenue-service').value = matchRevenueService(lead.service);
+    prefillRevenueService(document.getElementById('revenue-service'),lead.service);
     document.getElementById('revenue-source').value = RevenueBrain.SOURCES[0];
     applyRevenueGrossMarginDefault({ force: true });
     document.getElementById('revenue-amount').value = '';
@@ -21237,15 +21271,14 @@
   function fillRevenueSelects() {
     const serviceEl = document.getElementById('revenue-service');
     const sourceEl = document.getElementById('revenue-source');
-    if (serviceEl && !serviceEl.options.length) {
-      serviceEl.innerHTML = RevenueBrain.SERVICES.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
-    }
+    fillRevenueServiceOptions(serviceEl);
     fillSourceSelectOptions(sourceEl);
   }
 
   function resetRevenueForm() {
     document.getElementById('revenue-edit-id').value = '';
     document.getElementById('revenue-form').reset();
+    clearRevenueLegacyOptions(document.getElementById('revenue-service'));
     pendingRevenueWorkOrderId = '';
     pendingRevenueIntakeId = '';
     pendingLinkedDocumentId = '';
@@ -21285,7 +21318,21 @@
     document.getElementById('revenue-edit-id').value = id;
     document.getElementById('revenue-work-date').value = record.workDate || '';
     document.getElementById('revenue-customer').value = record.customerName || '';
-    document.getElementById('revenue-service').value = record.service || RevenueBrain.SERVICES[0];
+    const serviceSelect = document.getElementById('revenue-service');
+    clearRevenueLegacyOptions(serviceSelect);
+    const originalService = String(record.service || '');
+    if (originalService && !Array.from(serviceSelect.options).some(option => option.value === originalService)) {
+      const option = document.createElement('option');
+      option.value = originalService;
+      option.textContent = originalService + '（旧データのサービス名）';
+      option.dataset.legacyService = '1';
+      serviceSelect.appendChild(option);
+    }
+    serviceSelect.value = originalService;
+    const segmentSelect = document.getElementById('revenue-customer-segment');
+    if (segmentSelect) segmentSelect.value = record.customerSegment || '';
+    const modeSelect = document.getElementById('revenue-fulfillment-mode');
+    if (modeSelect) modeSelect.value = record.fulfillmentMode || '';
     fillSourceSelectOptions(document.getElementById('revenue-source'), record.source || RevenueBrain.SOURCES[0]);
     document.getElementById('revenue-amount').value = record.amount || '';
     const grossEl = document.getElementById('revenue-gross-margin-rate');
@@ -21324,6 +21371,8 @@
       customerName: document.getElementById('revenue-customer').value.trim(),
       service: document.getElementById('revenue-service').value,
       source: document.getElementById('revenue-source').value,
+      customerSegment: document.getElementById('revenue-customer-segment')?.value || '',
+      fulfillmentMode: document.getElementById('revenue-fulfillment-mode')?.value || '',
       amount: Number(document.getElementById('revenue-amount').value) || 0,
       grossMarginRate: grossMarginRateInput === '' ? '' : Number(grossMarginRateInput),
       status: RevenueBrain.normalizeRevenueStatusForSave(document.getElementById('revenue-status').value),
@@ -21332,6 +21381,14 @@
       ...paymentFields,
       linkedDocumentId: pendingLinkedDocumentId || ''
     };
+    const existingRecord=editId?Storage.getRevenueRecords().find(r=>r.id===editId):null;
+    const sourceText=document.getElementById('revenue-service')?.dataset.sourceServiceText;
+    const isReview=[RevenueServiceCatalog.PENDING,RevenueServiceCatalog.MIXED].includes(data.service);
+    data.actualService=existingRecord?.actualService || (existingRecord&&existingRecord.service!==data.service?existingRecord.service:'') || sourceText || (isReview?data.memo:data.service);
+    if(!existingRecord||existingRecord.service!==data.service){
+      data.serviceClassificationConfirmed=!!RevenueServiceCatalog.lookup(data.service);
+      data.serviceClassificationStatus=data.serviceClassificationConfirmed?'recorded':'';
+    }
     const normalizedPayment = normalizeRevenueFormPayment(data);
     Object.assign(data, normalizedPayment);
     if (editId) {
@@ -22146,9 +22203,19 @@
       safeRenderSection('revenue-flow-diagnostics', () => renderRevenueFlowDiagnostics(), '売上フロー診断');
       safeRenderSection('revenue-aggregation-panel', () => renderRevenueAggregationPanel(), '売上集計');
       safeRenderSection(null, () => renderRevenueAreaBrief(), '売上エリア');
-      const { summary } = getRevenueContext();
-      renderRevenueBreakdown('revenue-by-service', summary.byService);
-      renderRevenueBreakdown('revenue-by-source', summary.bySource);
+      const context = getRevenueContext();
+      if (typeof RevenueServiceAnalysis !== 'undefined') {
+        safeRenderSection('revenue-by-service', () => RevenueServiceAnalysis.render({
+          records: context.records,
+          expenses: Storage.getExpenseRecords(),
+          workOrders: Storage.getWorkOrders(),
+          documents: Storage.getDocuments(),
+          today: context.today
+        }), 'サービス別・依頼元別の確定売上詳細分析');
+      } else {
+        renderRevenueBreakdown('revenue-by-service', context.summary.byService);
+        renderRevenueBreakdown('revenue-by-source', context.summary.bySource);
+      }
     } catch (err) {
       console.error('[Budil] render error: 売上分析', err);
     }

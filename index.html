@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Budil - AI経営脳みそ</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="css/style.css?v=4.13.20">
+  <link rel="stylesheet" href="css/style.css?v=4.13.20-taxonomy-20261130">
   <link rel="stylesheet" href="css/budil-gpt-offline.css?v=20261118natural1">
   <link rel="stylesheet" href="css/unimat-tax-ui.css?v=20261113vat1">
 </head>
@@ -2225,6 +2225,29 @@
               </div>
               <div class="form-row form-row-2">
                 <div class="form-group">
+                  <label for="revenue-customer-segment">顧客区分（任意）</label>
+                  <select id="revenue-customer-segment">
+                    <option value="">未記録</option>
+                    <option value="個人">個人</option>
+                    <option value="法人">法人</option>
+                    <option value="公共・官公庁">公共・官公庁</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="revenue-fulfillment-mode">提供形態（任意）</label>
+                  <select id="revenue-fulfillment-mode">
+                    <option value="">未記録</option>
+                    <option value="自社施工">自社施工</option>
+                    <option value="協力会社施工">協力会社施工</option>
+                    <option value="商品販売">商品販売</option>
+                    <option value="商品販売＋取付工事">商品販売＋取付工事</option>
+                    <option value="協力会社手配・案件管理">協力会社手配・案件管理</option>
+                    <option value="デジタルサービス">デジタルサービス</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-row form-row-2">
+                <div class="form-group">
                   <label for="revenue-amount">金額（円） *</label>
                   <input type="number" id="revenue-amount" min="0" step="1" required placeholder="8000">
                   <div id="unimat-revenue-wrap" class="unimat-tax-entry" hidden>
@@ -2481,13 +2504,29 @@
         </div>
 
         <div class="revenue-analysis-breakdown">
-          <div class="card">
-            <h2>サービス別売上（今月）</h2>
-            <ul id="revenue-by-service" class="revenue-breakdown-list"></ul>
+          <div class="card revenue-service-analysis-card">
+            <h2>サービス別売上の詳細分析</h2>
+            <div class="revenue-service-month-row">
+              <label for="revenue-service-month">対象月（確定明細）</label>
+              <select id="revenue-service-month" aria-label="サービス別売上の対象月"></select>
+            </div>
+            <div id="revenue-service-overview" aria-live="polite"></div>
+            <h3>事業分野別の売上</h3>
+            <ul id="revenue-by-family" class="revenue-breakdown-list revenue-service-family-list"></ul>
+            <h3>具体的なサービス別の内訳</h3>
+            <ul id="revenue-by-service" class="revenue-breakdown-list revenue-service-list"></ul>
           </div>
-          <div class="card">
-            <h2>依頼元別売上（今月）</h2>
-            <ul id="revenue-by-source" class="revenue-breakdown-list"></ul>
+          <div class="card revenue-source-analysis-card">
+            <h2>依頼元別売上（選択月・確定明細）</h2>
+            <ul id="revenue-by-source" class="revenue-breakdown-list revenue-service-source-list"></ul>
+          </div>
+          <div class="card revenue-source-analysis-card">
+            <h2>顧客区分別（選択月）</h2>
+            <ul id="revenue-by-customer-segment" class="revenue-breakdown-list revenue-service-source-list"></ul>
+          </div>
+          <div class="card revenue-source-analysis-card">
+            <h2>提供形態別（選択月）</h2>
+            <ul id="revenue-by-fulfillment" class="revenue-breakdown-list revenue-service-source-list"></ul>
           </div>
         </div>
       </section>
@@ -4305,14 +4344,16 @@
   <script src="js/payment-brain.js?v=4.13.20"></script>
   <script src="js/revenue-brain.js?v=20261113-unimat1"></script>
   <script src="js/revenue-summary-brain.js?v=4.13.20"></script>
+  <script src="js/revenue-service-catalog.js?v=20261130classification2"></script>
+  <script src="js/revenue-service-analysis.js?v=20261130catalog1"></script>
   <script src="js/reception-brain.js?v=20261113-unimat1"></script>
   <script src="js/map-brain.js?v=4.13.20"></script>
-  <script src="js/calendar-candidate-brain.js?v=4.13.20"></script>
+  <script src="js/calendar-candidate-brain.js?v=4.13.20-classification-20261130"></script>
   <script src="js/external-check-brain.js?v=4.13.20"></script>
   <script src="js/action-brain.js?v=4.13.20"></script>
   <script src="js/work-order-brain.js?v=4.13.20"></script>
   <script src="js/follow-up-brain.js?v=4.13.20"></script>
-  <script src="js/work-completion-brain.js?v=4.13.20"></script>
+  <script src="js/work-completion-brain.js?v=4.13.20-classification-20261130"></script>
   <script src="js/profit-brain.js?v=4.13.20"></script>
   <script src="js/analytics-brain.js?v=4.13.20"></script>
   <script src="js/ad-bridge.js?v=4.13.20"></script>
@@ -4324,7 +4365,7 @@
   <script src="js/data-backup.js?v=4.13.20"></script>
   <script src="js/budil-cloud.js?v=20261126invoiceai1"></script>
   <script src="js/budil-cloud-restore.js?v=20261106restore1"></script>
-  <script src="js/app.js?v=4.13.20"></script>
+  <script src="js/app.js?v=4.13.20-classification-20261130"></script>
   <script src="js/unimat-tax-ui.js?v=20261113vat1"></script>
   <script src="js/customer-resolve-entrypoint.js?v=20261106a"></script>
   <script src="js/budil-gpt-readonly.js?v=20261112workdate1"></script>
