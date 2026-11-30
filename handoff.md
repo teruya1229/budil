@@ -1,5 +1,15 @@
 # Budil handoff
 
+## 2026-11-30｜PR #39 事業分類全面補強（本番未反映）
+
+- GOAL：事業分野・具体サービスを全BC事業分野へ展開し、旧「その他」に隠れている実作業と未特定を区別する。法人は「サービス種別」ではなく顧客区分
+- CURRENT：mainは着手時 `def6ab94cf1427c0e885a75d9066281e92626b2d`、Draft PR #39 branch `feat/service-revenue-insights-20261130`。本人は開発続行を承認、本番公開の承認なし
+- IMPLEMENTATION：`js/revenue-service-catalog.js`新設（7事業分野、家庭用・業務用エアコン、清掃、電気、家電、設備、AI）、`js/revenue-service-analysis.js`改修（確定売上・同一IDリンク・分類状態・複合／未特定・経費／合計照合）、`js/app.js`のサービス選択＆任意顧客区分／提供形態＆documents READ、`index.html`の4軸表示、`css/style.css`。保存エンジン・旧9分類・売上/請求の正本・価格を変更しない
+- TEST：`scripts/verify-v41320-service-revenue-insights.mjs`（天カセ、実メモ、請求書、未特定、複合、集計一致）、`scripts/verify-v41320-service-revenue-browser.mjs`（320/390・分類候補/未特定/複合の表示・月切替）。`scripts/verify-budil-gpt-main-integration.mjs`は対象UIの差分のみを承認し、Storage/API側のWRITEを拒否
+- PROTECTION：既存実データのmigrationや強制サービス更新なし。売上1行＝1分類、商品/施工の重複配分なし。候補は確認待ちを明示。提供形態・顧客区分を過去データから勝手に決めない
+- GAP：PR #39最終HEADでGitHub Actions9系統とChrome QAを読み戻し。本人現行ローカル売上を読めていないため「その他395,330円」の内訳結果は未知。本番公開／共有Chrome・物理iPhoneは別承認で未実施
+- NEXT：最新PR HEADの全CIを合格させ差分レビューで保存。公開を求められた場合だけmainへ反映し、ライブUIで「その他」や業務用エアコンが実測できるか確認
+
 ## 2026-11-30｜売上分析サービス別詳細（PR #39／開発ブランチ）
 
 - GOAL：「サービス別売上（今月）」がカテゴリ＋金額だけの状態を解消し、経営上の分析材料を増やす
