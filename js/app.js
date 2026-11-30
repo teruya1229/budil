@@ -11836,13 +11836,38 @@
     return `<span class="work-completion-status-badge ${cls}">${esc(label)}</span>`;
   }
 
+  function fillRevenueServiceOptions(el) {
+    if (!el || el.options.length) return;
+    const catalog = typeof RevenueServiceCatalog !== 'undefined' ? RevenueServiceCatalog : null;
+    if (!catalog) {
+      el.innerHTML = RevenueBrain.SERVICES.map(value => `<option value="${esc(value)}">${esc(value)}</option>`).join('');
+      return;
+    }
+    function append(parent,value,label) {
+      const option=document.createElement('option');
+      option.value=value;option.textContent=label;parent.appendChild(option);
+    }
+    if(el.id==='revenue-service')append(el,'','具体的なサービスを選択');
+    const known=new Set();
+    catalog.GROUPS.forEach(group=>{
+      const options=document.createElement('optgroup');options.label=group.name;
+      group.items.forEach(item=>{known.add(item.name);append(options,item.name,item.name);});
+      el.appendChild(options);
+    });
+    const legacy=document.createElement('optgroup');
+    legacy.label='既存分類（旧データとの互換・内容要確認）';
+    RevenueBrain.SERVICES.filter(value=>!known.has(value)).forEach(value=>append(
+      legacy,value,value==='法人案件'?'法人案件（旧分類・サービス要確認）':
+      value==='その他'?'その他（内容未特定）':value
+    ));
+    el.appendChild(legacy);
+  }
+
   function fillWorkCompletionSelects() {
     const serviceEl = document.getElementById('work-completion-service');
     const sourceEl = document.getElementById('work-completion-source');
     const methodEl = document.getElementById('work-completion-payment-method');
-    if (serviceEl && !serviceEl.options.length) {
-      serviceEl.innerHTML = RevenueBrain.SERVICES.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
-    }
+    fillRevenueServiceOptions(serviceEl);
     fillSourceSelectOptions(sourceEl);
     if (methodEl && methodEl.options.length <= 1) {
       const basic = WorkCompletionBrain.PAYMENT_METHODS
@@ -21237,9 +21262,7 @@
   function fillRevenueSelects() {
     const serviceEl = document.getElementById('revenue-service');
     const sourceEl = document.getElementById('revenue-source');
-    if (serviceEl && !serviceEl.options.length) {
-      serviceEl.innerHTML = RevenueBrain.SERVICES.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
-    }
+    fillRevenueServiceOptions(serviceEl);
     fillSourceSelectOptions(sourceEl);
   }
 
@@ -21285,7 +21308,19 @@
     document.getElementById('revenue-edit-id').value = id;
     document.getElementById('revenue-work-date').value = record.workDate || '';
     document.getElementById('revenue-customer').value = record.customerName || '';
-    document.getElementById('revenue-service').value = record.service || RevenueBrain.SERVICES[0];
+    const serviceSelect = document.getElementById('revenue-service');
+    const originalService = String(record.service || '');
+    if (originalService && !Array.from(serviceSelect.options).some(option => option.value === originalService)) {
+      const option = document.createElement('option');
+      option.value = originalService;
+      option.textContent = originalService + '（旧データのサービス名）';
+      serviceSelect.appendChild(option);
+    }
+    serviceSelect.value = originalService;
+    const segmentSelect = document.getElementById('revenue-customer-segment');
+    if (segmentSelect) segmentSelect.value = record.customerSegment || '';
+    const modeSelect = document.getElementById('revenue-fulfillment-mode');
+    if (modeSelect) modeSelect.value = record.fulfillmentMode || '';
     fillSourceSelectOptions(document.getElementById('revenue-source'), record.source || RevenueBrain.SOURCES[0]);
     document.getElementById('revenue-amount').value = record.amount || '';
     const grossEl = document.getElementById('revenue-gross-margin-rate');
@@ -21324,6 +21359,8 @@
       customerName: document.getElementById('revenue-customer').value.trim(),
       service: document.getElementById('revenue-service').value,
       source: document.getElementById('revenue-source').value,
+      customerSegment: document.getElementById('revenue-customer-segment')?.value || '',
+      fulfillmentMode: document.getElementById('revenue-fulfillment-mode')?.value || '',
       amount: Number(document.getElementById('revenue-amount').value) || 0,
       grossMarginRate: grossMarginRateInput === '' ? '' : Number(grossMarginRateInput),
       status: RevenueBrain.normalizeRevenueStatusForSave(document.getElementById('revenue-status').value),
@@ -22152,6 +22189,7 @@
           records: context.records,
           expenses: Storage.getExpenseRecords(),
           workOrders: Storage.getWorkOrders(),
+          documents: Storage.getDocuments(),
           today: context.today
         }), 'サービス別・依頼元別の確定売上詳細分析');
       } else {
