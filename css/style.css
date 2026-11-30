@@ -14004,3 +14004,9 @@ body.sales-page {
 .revenue-service-money{text-align:right!important;white-space:nowrap;font-variant-numeric:tabular-nums}
 @media(max-width:850px){.revenue-analysis-breakdown{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:390px){.revenue-service-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.revenue-service-heading{align-items:flex-start}.revenue-service-amount{font-size:.86rem}.revenue-service-stats,.revenue-service-substats{gap:4px 9px}}
+
+/* Service taxonomy: evidence and review status */
+.revenue-service-proof{display:block;margin-top:4px;color:var(--text-muted);font-size:.7rem;line-height:1.45;max-width:300px;overflow-wrap:anywhere}
+.revenue-service-analysis-card>h3{font-size:.9rem;margin:17px 0 7px;line-height:1.4}
+.revenue-service-table-scroll table{min-width:930px}
+.revenue-service-warning{background:rgba(245,158,11,.14);padding:2px 6px;border-radius:6px}
