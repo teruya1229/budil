@@ -1,5 +1,14 @@
 # Budil handoff
 
+## 2026-11-30｜売上分析サービス別詳細（PR #39／開発ブランチ）
+
+- GOAL：「サービス別売上（今月）」がカテゴリ＋金額だけの状態を解消し、経営上の分析材料を増やす
+- SOURCE：main着手時 `def6ab94cf1427c0e885a75d9066281e92626b2d`。branch `feat/service-revenue-insights-20261130`。PR: https://github.com/teruya1229/budil/pull/39
+- 主要変更：`js/revenue-service-analysis.js` 新規、`js/app.js` は描画部1か所の最小差分、`index.html` 月選択と概要、`css/style.css` レスポンシブ表示、Unit/Chromeテスト、CIへの追加
+- 規則：確定／完了の売上明細に限定。売上データや原価を変更しない。登録済み経費のみ表示し、粗利と断定しない。依頼元別内訳も同じ集計母集団
+- 検証：GitHub Actions release candidateの `Unit and preserved PDF tests` と `Service revenue analysis isolated Chrome (320px / 390px)`、他8系統の既存回帰を最終HEADで全件確認。Chromeは架空データ・隔離プロファイルで実施、本人Chromeとは区別
+- NEXT：落ちたテストがあれば原因に限定して修正し、CI全件成功後にPRレビュー。本番マージ／公開は別承認、公開後は公開URLの配信版・本人実データ・PC/スマホ実機を検品
+
 ## 2026-11-26｜PR #37 GPTアカウント安全改善（main未反映）
 
 - GOAL：Budil GPTで通常の連続会話UXを維持しながら、別アカウントへの同意・応答混入と古いGoogle予定照合操作を防ぐ
