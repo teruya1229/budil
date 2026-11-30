@@ -22,7 +22,8 @@ const revenueUiPaths=new Set([
   'index.html',
   'js/app.js',
   'js/revenue-service-analysis.js',
-  'scripts/verify-v41320-service-revenue-insights.mjs'
+  'scripts/verify-v41320-service-revenue-insights.mjs',
+  'scripts/verify-budil-gpt-main-integration.mjs'
 ]);
 if(paths.length===revenueUiPaths.size&&paths.every(path=>revenueUiPaths.has(path))){
   const getPatch=path=>{
