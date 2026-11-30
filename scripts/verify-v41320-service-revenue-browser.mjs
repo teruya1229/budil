@@ -61,6 +61,11 @@ try{
       await sleep(100);
     }
     assert.equal(await ev("typeof RevenueServiceAnalysis"),'object','real analytics bundle loaded');
+    for(const id of ['revenue-service','work-completion-service']){
+      const choices=await ev("Array.from(document.getElementById("+JSON.stringify(id)+").options).map(x=>x.value)");
+      assert.ok(choices.includes('業務用エアコン天井カセット洗浄')&&choices.includes('内容未特定・要確認'),'new service options loaded '+id);
+      assert.ok(!choices.includes('その他')&&!choices.includes('法人案件'),'legacy generic categories unavailable on new input '+id);
+    }
     // Another QA initializes the GPT dialog; close it via the real button so
     // screenshots cannot accidentally prove a darkened modal backdrop.
     await ev("document.getElementById('budil-gpt-close').click()");

@@ -90,7 +90,9 @@ const RevenueServiceCatalog = (() => {
     'キッチン':'house-kitchen',
     '浴室':'house-bath'
   });
-  const GENERIC = new Set(['','その他','法人案件','不明','未設定','未分類','判定不可','判別不能','内容未記入']);
+  const PENDING='内容未特定・要確認';
+  const MIXED='複合案件・配分未確認';
+  const GENERIC = new Set(['','その他','法人案件','不明','未設定','未分類','判定不可','判別不能','内容未記入',PENDING,MIXED]);
   const items = GROUPS.flatMap(group=>group.items.map(([id,name])=>Object.freeze({id,name,familyId:group.id,family:group.name})));
   const byId = new Map(items.map(it=>[it.id,it]));
   const byName = new Map(items.map(it=>[it.name,it]));
@@ -129,7 +131,7 @@ const RevenueServiceCatalog = (() => {
       else if(isSale&&isCommercial)add('aircon-commercial-sale-only');
       else if(isSale&&has(text,/取付|取付け|設置/))add('aircon-sale-install');
       else if(isSale)add('aircon-sale-only');
-      else if(has(text,/新規取付|取付工事|取替工事|交換取付/))add('aircon-install');
+      else if(has(text,/新規取付|取付工事|取替工事|交換取付|エアコン(?:の)?(?:取付|取り付け|設置|交換)/))add('aircon-install');
       if(has(text,/移設|移動取付|取外し|取り外し/)&&!has(text,/完全分解/))add('aircon-move');
       if(has(text,/故障|修理|水漏れ修理|基板交換|不冷|冷えない/))add('aircon-repair');
       if(has(text,/点検|メンテナンス|健康診断/)&&!has(text,/修理/))add('aircon-maintenance');
@@ -204,6 +206,18 @@ const RevenueServiceCatalog = (() => {
     if(hits.has('housing-vent'))hits.delete('house-hood');
     return [...hits.values()];
   }
+  // Only a unique supported match becomes a new input suggestion.
+  function classifyInput(...texts){
+    const matches=new Map();
+    for(const value of texts){
+      const raw=String(value??'').trim();
+      if(raw===MIXED)return {value:MIXED,status:'mixed'};
+      const exact=lookup(raw);
+      for(const item of exact?[exact]:matchText(raw))matches.set(item.id,item);
+    }
+    if(matches.size===1)return {value:[...matches.values()][0].name,status:'suggested'};
+    return matches.size>1?{value:MIXED,status:'mixed'}:{value:PENDING,status:'unidentified'};
+  }
   function groupOptions(){
     return GROUPS.map(group=>({id:group.id,name:group.name,items:group.items.map(([id])=>byKey(id))}));
   }
@@ -238,8 +252,12 @@ const RevenueServiceCatalog = (() => {
     }
     const choices=[...matches.values()];
     let primary=null,status='unidentified',reason='';
-    if(choices.length===1){
-      primary=choices[0];status=recorded&&recorded.id===primary.id?'recorded':'suggested';
+    if(rawStructured===MIXED){
+      status='mixed';reason='複合サービスとして登録。金額配分は未確認';
+    }else if(recorded&&rev.serviceClassificationConfirmed===true){
+      primary=recorded;status='recorded';reason='本人確認済みのサービス分類';
+    }else if(choices.length===1){
+      primary=choices[0];status=recorded&&recorded.id===primary.id&&rev.serviceClassificationStatus!=='suggested'?'recorded':'suggested';
       reason=status==='recorded'?'売上サービス欄':'関連する記録からの候補（確認待ち）';
     }else if(choices.length>1){
       status='mixed';reason='複数サービスを検出。金額配分は未確認';
@@ -265,7 +283,7 @@ const RevenueServiceCatalog = (() => {
     LEGACY_LABELS:Object.freeze(['エアコン通常','エアコン完全分解','お掃除機能付きエアコン','洗濯機クリーニング','レンジフード','キッチン','浴室','法人案件','その他']),
     CUSTOMER_SEGMENTS:Object.freeze(['未記録','個人','法人','公共・官公庁']),
     FULFILLMENT_MODES:Object.freeze(['未記録','自社施工','協力会社施工','商品販売','商品販売＋取付工事','協力会社手配・案件管理','デジタルサービス']),
-    lookup,matchText,identify,byKey
+    lookup,matchText,identify,byKey,classifyInput,PENDING,MIXED
   });
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports={RevenueServiceCatalog};

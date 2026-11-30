@@ -16,6 +16,23 @@ assert.ok(leaves.some(x=>x.name.includes('照明器具取付')));
 assert.ok(Catalog.GROUPS.some(g=>g.name.includes('AI')));
 assert.equal(Catalog.lookup('法人案件'),null,'corporate customer is not a service');
 assert.equal(Catalog.lookup('その他'),null,'generic Other is not a service');
+for(const [text,value] of [
+ ['天カセ洗浄 200V','業務用エアコン天井カセット洗浄'],
+ ['エアコン取付','エアコン新規取付・交換'],
+ ['エアコン修理','エアコン故障診断・修理'],
+ ['照明交換工事','照明器具取付・交換工事'],
+ ['新品洗濯機販売','新品洗濯機販売'],
+ ['法人案件',Catalog.PENDING],['その他',Catalog.PENDING],
+ ['不明な作業',Catalog.PENDING],['床剥離ワックス','床剥離・ワックス'],
+ ['業務用天カセ洗浄・照明交換工事',Catalog.MIXED]
+])assert.equal(Catalog.classifyInput(text).value,value);
+const old={id:'old',service:'その他',memo:'照明交換工事',amount:395330};
+const beforeOld=JSON.stringify(old);
+assert.equal(Catalog.identify(old).status,'suggested');
+assert.equal(JSON.stringify(old),beforeOld);
+assert.equal(Catalog.identify({...old,service:'床洗浄・ワックス',serviceClassificationConfirmed:true}).name,'床洗浄・ワックス');
+assert.equal(Catalog.identify({...old,service:Catalog.MIXED}).status,'mixed');
+assert.equal(Catalog.identify({service:'照明器具取付・交換工事',serviceClassificationStatus:'suggested'}).status,'suggested');
 
 const records=[
  {id:'a',status:'確定',workDate:'2026-11-03',service:'その他',

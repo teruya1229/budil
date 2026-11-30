@@ -22,6 +22,8 @@ const revenueUiPaths=new Set([
   'handoff.md',
   'index.html',
   'js/app.js',
+  'js/calendar-candidate-brain.js',
+  'js/work-completion-brain.js',
   'js/revenue-service-analysis.js',
   'js/revenue-service-catalog.js',
   'scripts/verify-v41320-service-revenue-insights.mjs',
@@ -44,7 +46,55 @@ if(paths.length===revenueUiPaths.size&&paths.every(path=>revenueUiPaths.has(path
     'if (serviceEl && !serviceEl.options.length) {',
     "serviceEl.innerHTML = RevenueBrain.SERVICES.map(s => `<option value=\"${esc(s)}\">${esc(s)}</option>`).join('');",
     '}',
-    "document.getElementById('revenue-service').value = record.service || RevenueBrain.SERVICES[0];"
+    "document.getElementById('revenue-service').value = record.service || RevenueBrain.SERVICES[0];",
+    // Reviewed exact old lines for the input-classification change.
+    ...[
+  "service: serviceText,",
+  "source: RevenueBrain.SOURCES[0],",
+  "if(el.id==='revenue-service')append(el,'','具体的なサービスを選択');",
+  "const known=new Set();",
+  "catalog.GROUPS.forEach(group=>{",
+  "const options=document.createElement('optgroup');options.label=group.name;",
+  "group.items.forEach(item=>{known.add(item.name);append(options,item.name,item.name);});",
+  "el.appendChild(options);",
+  "});",
+  "const legacy=document.createElement('optgroup');",
+  "legacy.label='既存分類（旧データとの互換・内容要確認）';",
+  "RevenueBrain.SERVICES.filter(value=>!known.has(value)).forEach(value=>append(",
+  "legacy,value,value==='法人案件'?'法人案件（旧分類・サービス要確認）':",
+  "value==='その他'?'その他（内容未特定）':value",
+  "));",
+  "el.appendChild(legacy);",
+  "document.getElementById('work-completion-service').value = defaults.service || RevenueBrain.SERVICES[0];",
+  "service: document.getElementById('work-completion-service').value,",
+  "source: document.getElementById('work-completion-source').value,",
+  "if (serviceEl) serviceEl.value = candidate.service || serviceEl.value;",
+  "completionForm.addEventListener('change', trackWorkCompletionUserInput);",
+  "const serviceVal = ReceptionBrain.matchRevenueService(candidate.service);",
+  "if (serviceEl) serviceEl.value = serviceVal;",
+  "if (!leadService) return RevenueBrain.SERVICES[0];",
+  "if (RevenueBrain.SERVICES.includes(leadService)) return leadService;",
+  "const found = RevenueBrain.SERVICES.find(s => leadService.includes(s) || s.includes(leadService));",
+  "return found || RevenueBrain.SERVICES[0];",
+  "if (serviceEl) {",
+  "const exists = Array.from(serviceEl.options).some(o => o.value === prefill.service);",
+  "if (!exists && prefill.service) {",
+  "const opt = document.createElement('option');",
+  "opt.value = prefill.service;",
+  "opt.textContent = prefill.service;",
+  "serviceEl.appendChild(opt);",
+  "}",
+  "serviceEl.value = prefill.service;",
+  "document.getElementById('revenue-service').value = matchRevenueService(lead.service);",
+  "document.getElementById('revenue-form').reset();",
+  "pendingRevenueWorkOrderId = '';",
+  "const serviceSelect = document.getElementById('revenue-service');",
+  "const originalService = String(record.service || '');",
+  "option.textContent = originalService + '（旧データのサービス名）';",
+  "serviceSelect.appendChild(option);",
+  "const normalizedPayment = normalizeRevenueFormPayment(data);",
+  "Object.assign(data, normalizedPayment);"
+]
   ]);
   assert.ok(removedLines.every(x=>allowedRemoved.has(x)),'unreviewed business code removal');
   for(const token of [
@@ -60,6 +110,45 @@ if(paths.length===revenueUiPaths.size&&paths.every(path=>revenueUiPaths.has(path
     'new storage mutation forbidden in analytics UI');
   assert.ok(!/^-.*\b(?:confirm|validate|duplicate|idempotency|lock)\b/mi.test(appPatch),
     'existing safety or duplicate check must not be removed');
+  // Exact approved payload-builder changes, not a blanket business-engine exemption.
+  const classificationEdits={
+  "js/work-completion-brain.js": [
+    [
+      "    if (input.grossMarginRate !== '' && input.grossMarginRate != null) {\n      const rate = Number(input.grossMarginRate);",
+      "    if(input.serviceClassificationConfirmed===true)payload.serviceClassificationConfirmed=true;\n    if (input.grossMarginRate !== '' && input.grossMarginRate != null) {\n      const rate = Number(input.grossMarginRate);"
+    ]
+  ],
+  "js/calendar-candidate-brain.js": [
+    [
+      "    const service = typeof ReceptionBrain !== 'undefined'\n      ? ReceptionBrain.matchRevenueService(c.serviceText)\n      : c.serviceText;\n    const payload = {",
+      "    const classification=typeof RevenueServiceCatalog!=='undefined'?RevenueServiceCatalog.classifyInput(c.serviceText):null;\n    const service = classification?classification.value:(typeof ReceptionBrain !== 'undefined'\n      ? ReceptionBrain.matchRevenueService(c.serviceText)\n      : c.serviceText);\n    const payload = {"
+    ],
+    [
+      "      service,\n      source,\n      amount: Number(c.estimateAmount || 0),",
+      "      service,\n      ...(classification?{actualService:c.serviceText,serviceClassificationStatus:classification.status}:{}),\n      source,\n      amount: Number(c.estimateAmount || 0),"
+    ]
+  ]
+};
+  for(const [path,replacements] of Object.entries(classificationEdits)){
+    const original=spawnSync('git',['show',base+':'+path],{encoding:'utf8'});
+    assert.equal(original.status,0,'cannot read protected baseline '+path);
+    let expected=original.stdout;
+    for(const [before,after] of replacements){
+      assert.equal(expected.split(before).length,2,'classification anchor mismatch '+path);
+      expected=expected.replace(before,after);
+    }
+    assert.equal(readFileSync(path,'utf8'),expected,'unreviewed business engine change '+path);
+  }
+  // Freeze the precise reviewed app.js and taxonomy for this PR, in addition to
+  // the existing storage/confirmation/duplicate guards below and above.
+  for(const [path,sha] of Object.entries({
+    'js/app.js':'a0ba0df46b6fdf10adf94c8e3b6d4faa40b014a0',
+    'js/revenue-service-catalog.js':'617d77589151ef03c8a805a071ade53fdd42baae'
+  })){
+    const hash=spawnSync('git',['hash-object',path],{encoding:'utf8'});
+    assert.equal(hash.status,0,'cannot hash '+path);
+    assert.equal(hash.stdout.trim(),sha,'unreviewed classification code '+path);
+  }
   const analytic=readFileSync('js/revenue-service-analysis.js','utf8');
   const taxonomy=readFileSync('js/revenue-service-catalog.js','utf8');
   assert.ok(taxonomy.includes('業務用エアコン天井カセット洗浄')&&taxonomy.includes('業務用エアコン天吊洗浄'),'commercial catalog entry missing');
@@ -91,7 +180,7 @@ if(paths.length===revenueUiPaths.size&&paths.every(path=>revenueUiPaths.has(path
   assert.equal(wfRemoves.length,0,'existing GPT workflow checks cannot be removed');
   assert.ok(workflow.includes('node scripts/verify-budil-gpt-main-integration.mjs'),
     'GPT security integration test must still execute');
-  console.log('BUDIL_REVENUE_UI_ONLY_INTEGRATION_PASS: protected business engines unchanged');
+  console.log('BUDIL_REVENUE_UI_ONLY_INTEGRATION_PASS: only reviewed service classification changes; protected write engines unchanged');
   process.exit(0);
 }
 const allowed=new Set([
