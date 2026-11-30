@@ -133,7 +133,8 @@ const RevenueServiceCatalog = (() => {
       if(has(text,/移設|移動取付|取外し|取り外し/)&&!has(text,/完全分解/))add('aircon-move');
       if(has(text,/故障|修理|水漏れ修理|基板交換|不冷|冷えない/))add('aircon-repair');
       if(has(text,/点検|メンテナンス|健康診断/)&&!has(text,/修理/))add('aircon-maintenance');
-      if(has(text,/専用回路|電源工事|200V|100V工事/))add('electrical-aircon-power');
+      // Voltage alone is an appliance specification, not evidence of electrical work.
+      if(has(text,/専用回路|電源工事|(?:100V|200V)(?:へ|に|の)?(?:変更|切替|工事)|(?:電圧|電源)\s*(?:変更|切替|工事)/))add('electrical-aircon-power');
     }
     if(has(text,/洗濯機|洗濯槽|ドラム式|縦型/)){
       if(has(text,/新品|販売|購入|買替|買い替え/))add('appliance-washer-sale');
