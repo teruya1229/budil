@@ -180,9 +180,10 @@ const RevenueServiceAnalysis = (function factory(){
     overview.innerHTML='<div class="revenue-service-overview-grid">'+tiles.map(([label,value])=>
       '<div class="revenue-service-overview-tile"><span>'+escapeHtml(label)+'</span><strong>'+escapeHtml(value)+'</strong></div>'
     ).join('')+'</div>'
+      +'<p class="revenue-service-note">分類確定 '+model.statusCounts.recorded.count+'件／記録からの候補 '+model.statusCounts.suggested.count+'件／複合 '+model.statusCounts.mixed.count+'件／未特定 '+model.statusCounts.unidentified.count+'件。候補は人の確認が必要です。</p>'
+      +'<details class="revenue-service-method-note"><summary>集計条件・原価の注意点</summary>'
       +'<p class="revenue-service-note">対象は'+escapeHtml(monthLabel(model.month))+'の確定・完了売上明細のみ。予定・候補・キャンセル・月次実績差額は含みません。件数は案件数ではなく売上明細数です。上の売上集計とは別の月選択です。</p>'
-      +'<p class="revenue-service-note"><strong>分類根拠：</strong>売上サービス欄 '+model.statusCounts.recorded.count+'件、既存記録からの候補（要確認） '+model.statusCounts.suggested.count+'件、複合 '+model.statusCounts.mixed.count+'件、未特定 '+model.statusCounts.unidentified.count+'件。分類は読み取り計算のみで、既存売上は変更しません。</p>'
-      +'<p class="revenue-service-note">紐づき経費あり：'+model.costCovered+'/'+model.count+'件。<strong>登録経費との差引は確定粗利ではありません。</strong> 未登録の材料費・外注費・手数料・共通経費がある場合は含まれません。'+(model.skippedAmbiguous?' 経費の紐づけが曖昧なもの：'+model.skippedAmbiguous+'件（集計対象外）。':'')+'</p>';
+      +'<p class="revenue-service-note">分類は読み取り計算のみで、既存売上は変更しません。紐づき経費あり：'+model.costCovered+'/'+model.count+'件。<strong>登録経費との差引は確定粗利ではありません。</strong> 未登録の材料費・外注費・手数料・共通経費がある場合は含まれません。'+(model.skippedAmbiguous?' 紐づきが曖昧な経費：'+model.skippedAmbiguous+'件（集計対象外）。':'')+'</p></details>';
     function compactBreakdown(element,rows,emptyText){
       if(!rows?.length){element.innerHTML='<li class="placeholder-text">'+escapeHtml(emptyText)+'</li>';return;}
       element.innerHTML=rows.map(row=>'<li class="revenue-source-insight">'
