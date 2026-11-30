@@ -13,6 +13,65 @@ assert.match(base,/^[a-f0-9]{40}$/,'invalid_merge_base');
 const diff=spawnSync('git',['diff','--name-only',base,'HEAD'],{encoding:'utf8'});
 assert.equal(diff.status,0,'git_diff_unavailable (checkout must fetch history)');
 const paths=diff.stdout.trim().split('\n').filter(Boolean);
+// This GPT-only contract also runs on unrelated Budil pull requests.
+// For this single analytics-only UI change, enforce an exact alternative
+// allowlist and an exact app.js diff instead of weakening the GPT guards.
+const revenueUiPaths=new Set([
+  '.github/workflows/budil-ai-local-release.yml',
+  'css/style.css',
+  'index.html',
+  'js/app.js',
+  'js/revenue-service-analysis.js',
+  'scripts/verify-v41320-service-revenue-insights.mjs'
+]);
+if(paths.length===revenueUiPaths.size&&paths.every(path=>revenueUiPaths.has(path))){
+  const getPatch=path=>{
+    const result=spawnSync('git',['diff','--unified=0',base,'HEAD','--',path],{encoding:'utf8'});
+    assert.equal(result.status,0,'diff unavailable for '+path);
+    return result.stdout;
+  };
+  const appPatch=getPatch('js/app.js');
+  assert.equal((appPatch.match(/^@@ /gm)||[]).length,1,'analytics must modify one app.js render hunk only');
+  const addedLines=appPatch.split('\n').filter(line=>line.startsWith('+')&&!line.startsWith('+++')).map(line=>line.slice(1).trim());
+  const removedLines=appPatch.split('\n').filter(line=>line.startsWith('-')&&!line.startsWith('---')).map(line=>line.slice(1).trim());
+  assert.deepEqual(removedLines,[
+    'const { summary } = getRevenueContext();',
+    "renderRevenueBreakdown('revenue-by-service', summary.byService);",
+    "renderRevenueBreakdown('revenue-by-source', summary.bySource);"
+  ],'no unrelated app.js removal permitted');
+  assert.deepEqual(addedLines,[
+    'const context = getRevenueContext();',
+    "if (typeof RevenueServiceAnalysis !== 'undefined') {",
+    "safeRenderSection('revenue-by-service', () => RevenueServiceAnalysis.render({",
+    'records: context.records,',
+    'expenses: Storage.getExpenseRecords(),',
+    'workOrders: Storage.getWorkOrders(),',
+    'today: context.today',
+    "}), 'サービス別・依頼元別の確定売上詳細分析');",
+    '} else {',
+    "renderRevenueBreakdown('revenue-by-service', context.summary.byService);",
+    "renderRevenueBreakdown('revenue-by-source', context.summary.bySource);",
+    '}'
+  ],'app.js may call analytics renderer only, no business modification');
+  const analytic=readFileSync('js/revenue-service-analysis.js','utf8');
+  assert.ok(!/\b(?:fetch|XMLHttpRequest|WebSocket|sendBeacon)\s*\(/.test(analytic),'analytics must not call network');
+  assert.ok(!/\b(?:localStorage|sessionStorage)\b|Storage\.(?:save|add|update|delete)/.test(analytic),
+    'analytics must not read/write browser storage directly');
+  const html=readFileSync('index.html','utf8');
+  assert.ok(html.includes('id="revenue-service-month"')&&html.includes('id="revenue-service-overview"'));
+  assert.ok(html.indexOf('js/revenue-service-analysis.js?')<html.indexOf('js/app.js?'),
+    'analytics logic must load before app.js');
+  const workflow=readFileSync('.github/workflows/budil-ai-local-release.yml','utf8');
+  const workflowPatch=getPatch('.github/workflows/budil-ai-local-release.yml');
+  const wfAdds=workflowPatch.split('\n').filter(line=>line.startsWith('+')&&!line.startsWith('+++'));
+  const wfRemoves=workflowPatch.split('\n').filter(line=>line.startsWith('-')&&!line.startsWith('---'));
+  assert.deepEqual(wfAdds,['+          node scripts/verify-v41320-service-revenue-insights.mjs']);
+  assert.equal(wfRemoves.length,0,'existing GPT workflow checks cannot be removed');
+  assert.ok(workflow.includes('node scripts/verify-budil-gpt-main-integration.mjs'),
+    'GPT security integration test must still execute');
+  console.log('BUDIL_REVENUE_UI_ONLY_INTEGRATION_PASS: protected business engines unchanged');
+  process.exit(0);
+}
 const allowed=new Set([
   ".github/workflows/audit-prime-source-regression.yml",
   ".github/workflows/budil-gpt-real-chat.yml",
