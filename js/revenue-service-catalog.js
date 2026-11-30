@@ -15,7 +15,9 @@ const RevenueServiceCatalog = (() => {
       ['aircon-commercial-suspended','業務用エアコン天吊洗浄'],
       ['aircon-commercial-other','業務用エアコン洗浄（形式未区分）'],
       ['aircon-home-unspecified','エアコンクリーニング（機種未区分）'],
-      ['aircon-sale-install','新品エアコン販売・取付'],
+      ['aircon-sale-only','新品エアコン販売（商品）'],
+      ['aircon-sale-install','新品エアコン販売＋取付工事'],
+      ['aircon-commercial-sale','業務用エアコン販売・工事'],
       ['aircon-install','エアコン新規取付・交換'],
       ['aircon-move','エアコン取外し・移設'],
       ['aircon-repair','エアコン故障診断・修理'],
@@ -105,6 +107,7 @@ const RevenueServiceCatalog = (() => {
     const hits=new Map();
     const add=id=>{const item=byKey(id);if(item)hits.set(id,item);};
     // Exact catalog labels are stronger than free-form notes.
+    for(const item of items)if(text===item.name)return [item];
     for(const item of items)if(text.includes(item.name))add(item.id);
     // Most specific patterns are checked before generic phrases.
     const cleaning=/洗浄|清掃|クリーニング|洗い|分解|洗滌/;
@@ -119,8 +122,11 @@ const RevenueServiceCatalog = (() => {
       else if(isClean&&has(text,/お掃除機能|フィルター自動掃除/))add('aircon-home-auto');
       else if(isClean&&has(text,/通常洗浄|通常分解/))add('aircon-home-normal');
       else if(isClean&&has(text,/エアコン.*(?:洗浄|清掃|クリーニング)/))add('aircon-home-unspecified');
-      if(has(text,/新品|販売|購入|買替|買い替え/)&&has(text,/取付|取付け|設置/))add('aircon-sale-install');
-      else if(has(text,/新品|販売|購入|買替|買い替え/))add('aircon-sale-install');
+      const isSale=has(text,/新品|販売|購入|買替|買い替え/);
+      const isCommercial=has(text,/業務用|パッケージエアコン|ビル用マルチ/);
+      if(isSale&&isCommercial)add('aircon-commercial-sale');
+      else if(isSale&&has(text,/取付|取付け|設置/))add('aircon-sale-install');
+      else if(isSale)add('aircon-sale-only');
       else if(has(text,/新規取付|取付工事|取替工事|交換取付/))add('aircon-install');
       if(has(text,/移設|移動取付|取外し|取り外し/)&&!has(text,/完全分解/))add('aircon-move');
       if(has(text,/故障|修理|水漏れ修理|基板交換|不冷|冷えない/))add('aircon-repair');
@@ -215,6 +221,7 @@ const RevenueServiceCatalog = (() => {
     };
     const recorded=lookup(rev.service);
     const rawStructured=String(rev.service||'').trim();
+    if(!recorded)add('売上サービス欄',rawStructured);
     for(const text of [rev.actualService,rev.serviceText,rev.serviceDetail,rev.menu])add('売上明細',text);
     for(const w of orders)add('作業予定',w.serviceText||w.actualService);
     add('売上メモ',rev.memo);
