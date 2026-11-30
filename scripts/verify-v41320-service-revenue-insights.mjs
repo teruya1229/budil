@@ -72,6 +72,13 @@ const safeMix=Catalog.identify({id:'m',service:'その他',linkedDocumentId:'b'}
  [],[{id:'b',items:[{name:'新品洗濯機販売'},{name:'照明器具取付'}]}]);
 assert.equal(safeMix.status,'mixed');
 assert.equal(Catalog.identify({id:'w',service:'業務用エアコン天吊洗浄'}).status,'recorded');
+// A model's voltage is a specification, not evidence of electrical installation.
+const commercial200v=Catalog.identify({id:'ac200',service:'その他',memo:'業務用エアコン 天カセ洗浄 200V'});
+assert.equal(commercial200v.status,'suggested','voltage alone must not imply a second service');
+assert.equal(commercial200v.name,'業務用エアコン天井カセット洗浄');
+const actualWiring=Catalog.identify({id:'acwire',service:'その他',memo:'業務用エアコン 天カセ洗浄と200V切替工事'});
+assert.equal(actualWiring.status,'mixed','explicit power conversion remains a separate service');
+assert.ok(actualWiring.candidateServices.includes('エアコン専用回路・電源工事'));
 assert.equal(Catalog.identify({id:'sale1',service:'エアコン新品販売'}).name,'新品エアコン販売（商品）',
  'custom legacy revenue text must identify product-only without assuming installation');
 assert.equal(Catalog.identify({id:'sale2',service:'業務用エアコン販売'}).name,'業務用エアコン販売（商品）');
