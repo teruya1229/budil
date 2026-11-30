@@ -22146,9 +22146,18 @@
       safeRenderSection('revenue-flow-diagnostics', () => renderRevenueFlowDiagnostics(), '売上フロー診断');
       safeRenderSection('revenue-aggregation-panel', () => renderRevenueAggregationPanel(), '売上集計');
       safeRenderSection(null, () => renderRevenueAreaBrief(), '売上エリア');
-      const { summary } = getRevenueContext();
-      renderRevenueBreakdown('revenue-by-service', summary.byService);
-      renderRevenueBreakdown('revenue-by-source', summary.bySource);
+      const context = getRevenueContext();
+      if (typeof RevenueServiceAnalysis !== 'undefined') {
+        safeRenderSection('revenue-by-service', () => RevenueServiceAnalysis.render({
+          records: context.records,
+          expenses: Storage.getExpenseRecords(),
+          workOrders: Storage.getWorkOrders(),
+          today: context.today
+        }), 'サービス別・依頼元別の確定売上詳細分析');
+      } else {
+        renderRevenueBreakdown('revenue-by-service', context.summary.byService);
+        renderRevenueBreakdown('revenue-by-source', context.summary.bySource);
+      }
     } catch (err) {
       console.error('[Budil] render error: 売上分析', err);
     }
