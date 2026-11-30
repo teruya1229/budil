@@ -19,12 +19,14 @@ const paths=diff.stdout.trim().split('\n').filter(Boolean);
 const revenueUiPaths=new Set([
   '.github/workflows/budil-ai-local-release.yml',
   'css/style.css',
+  'handoff.md',
   'index.html',
   'js/app.js',
   'js/revenue-service-analysis.js',
   'scripts/verify-v41320-service-revenue-insights.mjs',
   'scripts/verify-v41320-service-revenue-browser.mjs',
-  'scripts/verify-budil-gpt-main-integration.mjs'
+  'scripts/verify-budil-gpt-main-integration.mjs',
+  'status.md'
 ]);
 if(paths.length===revenueUiPaths.size&&paths.every(path=>revenueUiPaths.has(path))){
   const getPatch=path=>{
@@ -63,6 +65,10 @@ if(paths.length===revenueUiPaths.size&&paths.every(path=>revenueUiPaths.has(path
   assert.ok(html.includes('id="revenue-service-month"')&&html.includes('id="revenue-service-overview"'));
   assert.ok(html.indexOf('js/revenue-service-analysis.js?')<html.indexOf('js/app.js?'),
     'analytics logic must load before app.js');
+  const statusText=readFileSync('status.md','utf8');
+  const handoffText=readFileSync('handoff.md','utf8');
+  assert.ok(statusText.includes('2026-11-30｜売上分析')&&handoffText.includes('2026-11-30｜売上分析'),
+    'analytic feature checkpoint must be present in canonical status and handoff');
   const workflow=readFileSync('.github/workflows/budil-ai-local-release.yml','utf8');
   const workflowPatch=getPatch('.github/workflows/budil-ai-local-release.yml');
   const wfAdds=workflowPatch.split('\n').filter(line=>line.startsWith('+')&&!line.startsWith('+++'));
