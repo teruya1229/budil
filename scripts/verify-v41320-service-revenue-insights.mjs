@@ -72,6 +72,10 @@ const safeMix=Catalog.identify({id:'m',service:'その他',linkedDocumentId:'b'}
  [],[{id:'b',items:[{name:'新品洗濯機販売'},{name:'照明器具取付'}]}]);
 assert.equal(safeMix.status,'mixed');
 assert.equal(Catalog.identify({id:'w',service:'業務用エアコン天吊洗浄'}).status,'recorded');
+assert.equal(Catalog.identify({id:'sale1',service:'エアコン新品販売'}).name,'新品エアコン販売（商品）',
+ 'custom legacy revenue text must identify product-only without assuming installation');
+assert.equal(Catalog.identify({id:'sale2',service:'業務用エアコン販売'}).name,'業務用エアコン販売（商品）');
+assert.equal(Catalog.identify({id:'sale3',service:'新品エアコン販売＋取付工事'}).name,'新品エアコン販売＋取付工事');
 const falseLink=Catalog.identify({id:'k',service:'その他',customerName:'架空A',workDate:'2026-11-08'},workOrders,documents);
 assert.equal(falseLink.status,'unidentified','no fuzzy same-day/customer association');
 
