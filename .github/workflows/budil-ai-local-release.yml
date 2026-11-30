@@ -36,6 +36,7 @@ jobs:
           node scripts/verify-budil-gpt-local-commands.mjs
           node scripts/verify-budil-gpt-local-quote.mjs
           node scripts/verify-budil-gpt-main-integration.mjs
+          node scripts/verify-v41320-service-revenue-insights.mjs
           node scripts/verify-v41314-document-print-pdf-export.mjs
           node scripts/verify-v41315-pdf-origin-alignment.mjs
       - name: CJK fonts and PDF inspection
