@@ -66,12 +66,15 @@ try{
     await ev("document.getElementById('budil-gpt-close').click()");
     assert.equal(await ev("document.getElementById('budil-gpt-shell').hidden"),true,'analytics QA must not be obscured by GPT modal');
     await ev("document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));document.getElementById('view-revenue-analysis').classList.add('active')");
-    await ev("window.__revenueFixture=[{id:'r1',workDate:'2026-11-05',status:'確定',service:'その他',serviceText:'照明器具取付',source:'直受け',customerName:'架空A',amount:25000},{id:'r2',workDate:'2026-11-18',status:'完了',service:'エアコン通常',source:'LP',customerName:'架空B',amount:10000},{id:'r3',workDate:'2026-11-19',status:'予定',service:'その他',amount:999999},{id:'r4',workDate:'2026-10-07',status:'確定',service:'その他',source:'直受け',customerName:'架空C',amount:6000}];RevenueServiceAnalysis.render({records:window.__revenueFixture,expenses:[{id:'e1',amount:2000,relatedRevenueId:'r1'}],workOrders:[],today:'2026-11-30'})");
+    await ev("window.__revenueFixture=[{id:'r1',workDate:'2026-11-05',status:'確定',service:'その他',memo:'照明器具取付',source:'直受け',customerName:'架空A',amount:25000},{id:'r2',workDate:'2026-11-18',status:'完了',service:'法人案件',source:'LP',customerName:'架空B',amount:10000},{id:'r3',workDate:'2026-11-19',status:'予定',service:'その他',amount:999999},{id:'r4',workDate:'2026-10-07',status:'確定',service:'その他',source:'直受け',customerName:'架空C',amount:6000}];RevenueServiceAnalysis.render({records:window.__revenueFixture,expenses:[{id:'e1',amount:2000,relatedRevenueId:'r1'}],workOrders:[{id:'w2',actualRevenueId:'r2',serviceText:'業務用エアコン 天カセ洗浄'}],today:'2026-11-30'})");
     const summary=await ev("document.getElementById('revenue-service-overview').textContent");
     assert.ok(summary.includes('35,000円')&&summary.includes('2件'),'confirmed sales only');
     assert.ok(summary.includes('2,000円'),'registered cost visible');
     const list=await ev("document.getElementById('revenue-by-service').textContent");
-    assert.ok(list.includes('その他')&&list.includes('明細 1件を見る'),'service category drilldown');
+    assert.ok(list.includes('照明器具取付・交換工事')&&list.includes('業務用エアコン天井カセット洗浄')&&list.includes('明細 1件を見る'),'specific service drilldown from memo and work order');
+    assert.ok(list.includes('記録からの候補・要確認'),'inferred classifications require human verification');
+    assert.ok((await ev("document.getElementById('revenue-by-family').textContent")).includes('空調・エアコン'),'commercial AC family exists');
+    assert.ok((await ev("document.getElementById('revenue-by-customer-segment').textContent")).includes('未記録'),'missing customer segment never guessed');
     assert.ok(!list.includes('999,999円'),'planned sales excluded');
     assert.ok((await ev("document.getElementById('revenue-by-source').textContent")).includes('平均'),'source and service share identical confirmed base');
     await ev("document.querySelector('.revenue-service-details').open=true;document.querySelector('.revenue-service-analysis-card').scrollIntoView({block:'start'})");
