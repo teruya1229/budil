@@ -13969,3 +13969,38 @@ body.sales-page {
     align-self: stretch;
   }
 }
+
+
+/* 2026-11-30: service revenue drilldown (read-only; responsive 320/390px) */
+.revenue-analysis-breakdown{grid-template-columns:minmax(0,1.8fr) minmax(260px,1fr)}
+.revenue-service-analysis-card,.revenue-source-analysis-card{min-width:0}
+.revenue-service-month-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0}
+.revenue-service-month-row label{font-size:.85rem;color:var(--text-muted)}
+.revenue-service-month-row select{max-width:100%;min-width:135px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--bg-input);color:var(--text-main,var(--text));font-size:.9rem}
+.revenue-service-overview-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:9px;margin:10px 0 14px}
+.revenue-service-overview-tile{background:var(--bg-input);border:1px solid var(--border);border-radius:9px;padding:10px;min-width:0}
+.revenue-service-overview-tile span{display:block;font-size:.74rem;color:var(--text-muted);line-height:1.35}
+.revenue-service-overview-tile strong{display:block;margin-top:6px;font-size:clamp(.91rem,1.5vw,1.08rem);line-height:1.3;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.revenue-service-note{font-size:.76rem;line-height:1.65;color:var(--text-muted);margin:9px 0}
+.revenue-service-note strong{font-weight:600}
+.revenue-breakdown-list li.revenue-service-item,.revenue-breakdown-list li.revenue-source-insight{display:block;min-width:0;padding:12px 0;border-bottom:1px solid var(--border);font-size:.85rem}
+.revenue-service-heading{display:flex;justify-content:space-between;gap:10px;align-items:baseline;line-height:1.4}
+.revenue-service-heading>div{min-width:0;flex:1}
+.revenue-service-heading strong{overflow-wrap:anywhere}
+.revenue-service-amount{flex-shrink:0;text-align:right;font-size:.96rem;font-variant-numeric:tabular-nums}
+.revenue-service-warning{display:inline-block;margin-left:7px;color:var(--text-muted);font-size:.7rem;font-weight:normal;white-space:normal}
+.revenue-service-bar{height:7px;width:100%;background:rgba(148,163,184,.18);border-radius:99px;overflow:hidden;margin:9px 0 7px}
+.revenue-service-bar>span{display:block;background:var(--primary,#3b82f6);height:100%;border-radius:inherit}
+.revenue-service-stats,.revenue-service-substats{display:flex;gap:7px 12px;flex-wrap:wrap;line-height:1.6;font-size:.74rem;color:var(--text-muted)}
+.revenue-service-substats{margin-top:5px}
+.revenue-service-details{margin-top:10px;min-width:0}
+.revenue-service-details summary{cursor:pointer;color:var(--primary,#60a5fa);font-size:.81rem;font-weight:600;line-height:1.5}
+.revenue-service-details summary:hover{text-decoration:underline}
+.revenue-service-table-scroll{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:9px;border:1px solid var(--border);border-radius:7px}
+.revenue-service-table-scroll table{border-collapse:collapse;min-width:610px;width:100%;font-size:.76rem}
+.revenue-service-table-scroll th,.revenue-service-table-scroll td{text-align:left;padding:8px;vertical-align:top;border-bottom:1px solid var(--border);overflow-wrap:anywhere}
+.revenue-service-table-scroll th{white-space:nowrap;background:var(--bg-input);font-weight:600}
+.revenue-service-table-scroll td:nth-child(3){min-width:125px}
+.revenue-service-money{text-align:right!important;white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:850px){.revenue-analysis-breakdown{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:390px){.revenue-service-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.revenue-service-heading{align-items:flex-start}.revenue-service-amount{font-size:.86rem}.revenue-service-stats,.revenue-service-substats{gap:4px 9px}}
