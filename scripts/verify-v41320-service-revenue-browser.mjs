@@ -61,6 +61,10 @@ try{
       await sleep(100);
     }
     assert.equal(await ev("typeof RevenueServiceAnalysis"),'object','real analytics bundle loaded');
+    // Another QA initializes the GPT dialog; close it via the real button so
+    // screenshots cannot accidentally prove a darkened modal backdrop.
+    await ev("document.getElementById('budil-gpt-close').click()");
+    assert.equal(await ev("document.getElementById('budil-gpt-shell').hidden"),true,'analytics QA must not be obscured by GPT modal');
     await ev("document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));document.getElementById('view-revenue-analysis').classList.add('active')");
     await ev("window.__revenueFixture=[{id:'r1',workDate:'2026-11-05',status:'確定',service:'その他',serviceText:'照明器具取付',source:'直受け',customerName:'架空A',amount:25000},{id:'r2',workDate:'2026-11-18',status:'完了',service:'エアコン通常',source:'LP',customerName:'架空B',amount:10000},{id:'r3',workDate:'2026-11-19',status:'予定',service:'その他',amount:999999},{id:'r4',workDate:'2026-10-07',status:'確定',service:'その他',source:'直受け',customerName:'架空C',amount:6000}];RevenueServiceAnalysis.render({records:window.__revenueFixture,expenses:[{id:'e1',amount:2000,relatedRevenueId:'r1'}],workOrders:[],today:'2026-11-30'})");
     const summary=await ev("document.getElementById('revenue-service-overview').textContent");
