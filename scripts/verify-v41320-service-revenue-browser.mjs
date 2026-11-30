@@ -77,6 +77,11 @@ try{
     await ev("document.querySelector('.revenue-service-details').open=true;document.querySelector('.revenue-service-analysis-card').scrollIntoView({block:'start'})");
     assert.ok((await ev("document.getElementById('revenue-by-service').textContent")).includes('照明器具取付'));
     assert.equal(await ev("document.documentElement.scrollWidth<=innerWidth+2"),true,'no page horizontal overflow at '+width+'px');
+    // Active views fade in for 300ms; capture the stable, fully readable UI,
+    // not the first semi-transparent animation frame.
+    await sleep(450);
+    assert.equal(await ev("Number(getComputedStyle(document.getElementById('view-revenue-analysis')).opacity)"),1,
+      'analytics view fully visible before screenshot');
     if(width===390){
       const screenshot=await cmd('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});
       const dir=process.env.BUDIL_TEST_OUTPUT_DIR||profile;
