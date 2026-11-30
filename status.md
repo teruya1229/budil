@@ -1,5 +1,14 @@
 # Budil status
 
+## 2026-11-30｜売上分析「サービス別売上」詳細化（開発 PR #39／本番未反映）
+
+- GOAL：旧「サービス別売上（今月）」はサービス名と金額のみで分析困難。特に「その他」の内訳が不透明。本人の改善依頼を受けて読み取り専用の分析UIを増強
+- CURRENT：着手時main `def6ab94cf1427c0e885a75d9066281e92626b2d`、開発ブランチ `feat/service-revenue-insights-20261130`、[PR #39](https://github.com/teruya1229/budil/pull/39)（Draft）。本番公開・業務データWRITEなし
+- CHANGE：サービス別の確定売上合計・確定明細件数・平均明細単価・構成比・選択月／前月比較、依頼元別の同基準集計、詳細明細（作業日・顧客・作業内容・依頼元・金額）、登録済み売上紐づき経費と紐づき率を可視化。「その他」を再分類せず明細確認を促す
+- BOUNDARY：`RevenueSummaryBrain.confirmedRecords`の確定／完了のみを元データとする。未確定・キャンセル・候補・月次実績の差額は含めず、既存の料金・売上・経費・帳票・Googleの処理を変更しない。登録経費との差引は確定粗利として表示しない
+- TEST：`scripts/verify-v41320-service-revenue-insights.mjs`で月次・件数・総額照合・経費紐づき・HTML escapingを検証。`scripts/verify-v41320-service-revenue-browser.mjs`で実HTML・架空データChrome 390px/320px、月変更・明細展開・横はみ出しを検証。GitHub Actions `budil-ai-local-release.yml`に追加
+- REMAINING：PR最終HEADのCI9系統・モーダル/フェードイン終了後の画面スクリーンショット確認、最終PRレビュー。本番公開・本人の実データによる集計品質／PC・iPhone実機は未実施。本人の別途公開承認までmain変更しない
+
 ## 2026-11-26｜GPT安全監査・限定修正（PR #37／開発ブランチのみ）
  
 - **本番main不変更**：`093d9299f66a877bb0fcf74f3e66e6331471f0f1` が最新の本番正本。修正は `fix/budil-safety-audit-20261126` のPR #37（Draft）に隔離。本番公開・DB/Edge WRITEなし
