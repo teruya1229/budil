@@ -24,6 +24,7 @@ const bfcReviewedHashes={
   "js/profit-brain.js": "872d41e3c64bde9e2d2779d62fe42b59790d7ce8",
   "js/calendar-candidate-brain.js": "660b04172b72d166a4bbcf2882bc8bbef6716a45",
   "index.html": "099798f6400d228fbce6c477dddd71bec3f89ba1",
+  "scripts/verify-budil-ai-p0-browser.mjs": "7d29864614afc49156a10e5b412fb95780796f29",
   "scripts/verify-v41320-service-revenue-insights.mjs": "0f39a7d840efd4089ea2497d828dd7ac187878e5",
   "status.md": "6cacafdecd2a172d573b6be1777795a0c2307847",
   "handoff.md": "d53367ff984a2fdfcb9b22e24e05b45f137a6e6f"

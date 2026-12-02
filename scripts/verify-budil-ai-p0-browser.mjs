@@ -289,8 +289,8 @@ async function run() {
   // Run new finance reader ONLY on the branch-local version; production
   // verification remains pinned to currently deployed features.
   if(!liveUrl){
-    await evaluate("localStorage.setItem('budil_revenue_records',JSON.stringify([{id:'fictional-revenue-profit',workDate:'2026-11-06',status:'確定',amount:18000,service:'エアコン洗浄',source:'直受け'}]))");
-    await evaluate("localStorage.setItem('budil_expense_records',JSON.stringify([{id:'fictional-expense-profit',date:'2026-11-06',amount:3000,category:'薬剤・材料'}]))");
+    await evaluate("localStorage.setItem('budil_revenue_records',JSON.stringify([{id:'fictional-revenue-profit',workDate:BudilGptLocalCommands.todayTokyo(),status:'確定',amount:18000,service:'エアコン洗浄',source:'直受け'}]))");
+    await evaluate("localStorage.setItem('budil_expense_records',JSON.stringify([{id:'fictional-expense-profit',date:BudilGptLocalCommands.todayTokyo(),amount:3000,category:'薬剤・材料'}]))");
     await evaluate("document.getElementById('budil-gpt-input').value='今月の利益はいくら？';document.getElementById('budil-gpt-consent').checked=true;document.getElementById('budil-gpt-run').click()");
     const profitView=await evaluate("document.getElementById('budil-gpt-result').textContent");
     assert.ok(profitView.includes('概算利益'),profitView);
