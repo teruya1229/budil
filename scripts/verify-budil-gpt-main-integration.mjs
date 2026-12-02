@@ -43,6 +43,25 @@ if(base==='f28974217534115afb798b12676371f8a2cc1bfc'&&paths.length===bfcPaths.si
   process.exit(0);
 }
 
+// Owner-approved Repeat label: accept only the exact reviewed four file blobs
+// against the known BFC release. All unrelated protection remains unchanged.
+const repeatReviewedHashes={
+  "js/revenue-brain.js": "346856ddcce96b1508d1c649d0814f8b99206fec",
+  "js/profit-brain.js": "2bea08a385f9ffb257dbbf9ddba9e968c715aba7",
+  "index.html": "f56bd9df94a43fa21b76e080a367ff6d2ab69cda",
+  "scripts/verify-unimat-source.mjs": "cb4da414a6cc09dff46e8730f30d4d2a5224541a"
+};
+const repeatPaths=new Set([...Object.keys(repeatReviewedHashes),'scripts/verify-budil-gpt-main-integration.mjs']);
+if(base==='67b73ddf7c8a4be1742eba4e550db385e9082647'&&paths.length===repeatPaths.size&&paths.every(p=>repeatPaths.has(p))){
+  for(const [p,expected] of Object.entries(repeatReviewedHashes)){
+    const hash=spawnSync('git',['hash-object',p],{encoding:'utf8'});
+    assert.equal(hash.status,0,'cannot hash '+p);
+    assert.equal(hash.stdout.trim(),expected,'unreviewed Repeat source change '+p);
+  }
+  console.log('BUDIL_REPEAT_SOURCE_EXACT_DIFF_PASS');
+  process.exit(0);
+}
+
 // This GPT-only contract also runs on unrelated Budil pull requests.
 // For this single analytics-only UI change, enforce an exact alternative
 // allowlist and an exact app.js diff instead of weakening the GPT guards.
