@@ -19,7 +19,7 @@ const ProfitBrain = {
 
   SOURCE_GROUPS: [
     '直受け', 'LINE', 'くらしのマーケット', 'Google広告', 'Googleビジネスプロフィール',
-    'コープ', 'ヤマダ', '紹介', 'BFC経由', 'その他'
+    'コープ', 'ヤマダ', '紹介', 'BFC経由', 'リピート', 'その他'
   ],
 
   SERVICES: [

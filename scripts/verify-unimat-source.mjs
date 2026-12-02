@@ -32,3 +32,20 @@ assert.equal(r.getDefaultGrossProfitRateBySource('未登録元請け'), null, '�
 assert.ok(page.includes('js/revenue-brain.js?v=20261113-unimat1'));
 assert.ok(page.includes('js/reception-brain.js?v=20261113-unimat1'));
 console.log('UNIMAT_BUDIL_SOURCE_RATE_TEST=PASS');
+
+// Exact Repeat label reuses the existing-customer/direct rule, never a new fee schedule.
+assert.equal(r.SOURCES.filter(x=>x==='リピート').length,1);
+assert.equal(r.normalizeSourceForForm('リピート'),'リピート');
+assert.equal(rec.matchRevenueSource('リピート'),'リピート');
+assert.equal(r.getDefaultGrossProfitRateBySource('リピート'),r.getDefaultGrossProfitRateBySource('既存客'));
+assert.deepEqual(r.getSourceProfitRate('リピート'),r.getSourceProfitRate('既存客'));
+assert.equal(r.getSourceProfitRate('BFC経由').reviewRequired,true);
+assert.equal(r.getDefaultGrossProfitRateBySource('BFC経由'),null);
+assert.equal(r.computeRecordGrossShare({source:'BFC経由',amount:10000,grossMarginRate:80}),8000);
+assert.equal(r.computeRecordGrossShare({source:'リピート',amount:10000,grossMarginRate:80}),8000);
+const profit=vm.runInContext(read('js/profit-brain.js')+'\n;ProfitBrain',sandbox);
+const summary=vm.runInContext(read('js/revenue-summary-brain.js')+'\n;RevenueSummaryBrain',sandbox);
+assert.equal(profit.normalizeSource('リピート'),'リピート');
+assert.equal(summary.getRevenueSource({source:'リピート'}),'リピート');
+assert.ok(page.includes('js/revenue-brain.js?v=20261113-unimat1-bfc-20261202-repeat1'));
+console.log('REPEAT_SOURCE_RECEPTION_PROFIT_SUMMARY=PASS');

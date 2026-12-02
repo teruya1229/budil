@@ -7,7 +7,7 @@ const RevenueBrain = {
     '洗濯機クリーニング', 'レンジフード', 'キッチン', '浴室', '法人案件', 'その他'
   ],
   SOURCES: [
-    'LP', '直受け', '110番', 'くらしのマーケット', 'ヤマダ', 'コープ', 'ユニマット', 'BFC経由', 'その他'
+    'LP', '直受け', '110番', 'くらしのマーケット', 'ヤマダ', 'コープ', 'ユニマット', 'BFC経由', 'リピート', 'その他'
   ],
 
   DEFAULT_GROSS_MARGIN_RATES: {
@@ -25,7 +25,7 @@ const RevenueBrain = {
     if (!s || /^(未設定|不明|判定不能)$/.test(s)) return 'unknown';
     if (s === 'その他') return 'unknown';
     if (/^BFC(?:\s*経由)?$/i.test(s)) return 'bfc';
-    if (s === 'LP') return 'direct';
+    if (s === 'LP' || s === 'リピート') return 'direct';
     if (s === '110番') return 'coop';
     if (s === 'くらしのマーケット') return 'market';
     if (s === 'コープ') return 'coop';
