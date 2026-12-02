@@ -143,3 +143,37 @@ for(const content of [cat,ui]){
  assert.ok(!/\b(?:fetch|XMLHttpRequest|WebSocket)\s*\(/.test(content),'no network in classifier');
 }
 console.log('PASS service taxonomy: commercial AC, house, electricity, appliances, AI, source/client/fulfillment separated; evidence-only and mixed/no-evidence safeguards; read-only reconciliation');
+
+{
+
+ // BFC variable share and commercial refrigerator service: fictional records only.
+ for(const name of ['js/reception-brain.js','js/profit-brain.js','js/calendar-candidate-brain.js'])
+   vm.runInContext(load(name),sandbox);
+ const {R,Rec,C,S,P,Cal}=vm.runInContext('({R:RevenueBrain,Rec:ReceptionBrain,C:RevenueServiceCatalog,S:RevenueSummaryBrain,P:ProfitBrain,Cal:CalendarCandidateBrain})',sandbox);
+ assert.equal(R.SOURCES.filter(x=>x==='BFC経由').length,1);
+ assert.equal(R.SOURCES[0],'LP');
+ assert.equal(R.getDefaultGrossProfitRateBySource('BFC経由'),null);
+ assert.equal(R.getDefaultGrossProfitRateBySource('BFC'),null);
+ assert.equal(R.getSourceProfitRate('BFC経由').reviewRequired,true);
+ assert.equal(R.getDefaultGrossProfitRateBySource('ユニマット'),100);
+ assert.equal(R.getDefaultGrossProfitRateBySource('ヤマダ'),60);
+ assert.equal(R.normalizeSourceForForm('BFC'),'BFC経由');
+ assert.equal(Rec.matchRevenueSource('BFC'),'BFC経由');
+ assert.equal(S.getRevenueSource({source:'BFC'}),'BFC経由');
+ assert.equal(P.resolveRevenueSourceLabel('BFC経由'),'BFC経由');
+ assert.equal(R.computeRecordGrossShare({source:'BFC経由',amount:10000,grossMarginRate:80}),8000);
+ assert.equal(R.computeRecordGrossShare({source:'BFC経由',amount:10000,grossMarginRate:100}),10000);
+ assert.equal(P.computeRevenueRowProfit({source:'BFC経由',amount:10000,grossMarginRate:80},1000).grossProfit,7000);
+ assert.equal(P.computeRevenueRowProfit({source:'BFC経由',amount:10000,grossMarginRate:100},1000).grossProfit,9000);
+ assert.equal(P.computeRevenueRowProfit({source:'BFC経由',amount:10000},1000).marginUnset,true);
+ assert.equal(P.computeRevenueRowProfit({source:'BFC経由',amount:10000},1000).grossProfit,-1000);
+ assert.equal(P.computeWorkOrderForecastProfit({source:'BFC経由',estimateAmount:10000},1000).marginUnset,true);
+ assert.equal(C.classifyInput('業務用冷蔵庫洗浄').value,'業務用冷蔵庫クリーニング');
+ assert.equal(C.classifyInput('厨房清掃と業務用冷蔵庫洗浄').value,C.MIXED);
+ assert.equal(C.classifyInput('業務用冷蔵庫販売').value,C.PENDING);
+ const cleaningItems=C.GROUPS.find(g=>g.id==='cleaning').items;
+ assert.equal(cleaningItems[cleaningItems.findIndex(x=>x.name==='厨房清掃')+1].name,'業務用冷蔵庫クリーニング');
+ assert.equal(Cal.BUSINESS_SOURCE_PATTERN.test('BFC経由'),true);
+ console.log('BFC_VARIABLE_RATE_AND_REFRIGERATOR_PASS');
+
+}

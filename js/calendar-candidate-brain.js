@@ -31,7 +31,7 @@ const CalendarCandidateBrain = {
   FUTURE_IMPORT_HARD_EXCLUDED_PATTERN: /キャンセル|取消|取り消し|中止/,
   FUTURE_IMPORT_SOFT_EXCLUDED_PATTERN: /見積もり|見積り|見積のみ|見積$|日程調整中|調整中|休み|休日|私用|家族予定|ブロック|仮予定|仮押さえ|移動のみ|メモのみ/,
   FUTURE_IMPORT_EXCLUDED_PATTERN: /キャンセル|取消|取り消し|中止|見積もり|見積り|見積のみ|見積$|日程調整中|調整中|休み|休日|私用|家族予定|ブロック|仮予定|仮押さえ/,
-  BUSINESS_SOURCE_PATTERN: /110番|コープ|ヤマダ|くらしのマーケット|くらし|LINE|LP|google_calendar|Googleカレンダー/,
+  BUSINESS_SOURCE_PATTERN: /110番|コープ|ヤマダ|くらしのマーケット|くらし|LINE|LP|google_calendar|Googleカレンダー|BFC(?:経由)?/i,
   WORK_UNIT_PATTERN: /\bN[1-9]\d*\b|[ＮN][１-９1-9]|Ｒ[1-9]|R[1-9]|台/,
   WORK_KEYWORD_PATTERN: /エアコン|洗濯機|清掃|クリーニング|作業|見積|下見|修理|取付|取り付け|交換|点検/,
 

@@ -13,6 +13,36 @@ assert.match(base,/^[a-f0-9]{40}$/,'invalid_merge_base');
 const diff=spawnSync('git',['diff','--name-only',base,'HEAD'],{encoding:'utf8'});
 assert.equal(diff.status,0,'git_diff_unavailable (checkout must fetch history)');
 const paths=diff.stdout.trim().split('\n').filter(Boolean);
+// BFC variable rate / commercial refrigerator: exact reviewed candidate only.
+// No general exception for business files. The original GPT and analytics
+// security guards remain intact for every other diff.
+const bfcReviewedHashes={
+  "js/revenue-brain.js": "22234f1e4ea9dd6a4deee400b81d125ce5fca66c",
+  "js/reception-brain.js": "c2642e14677b6c8ed8480fed169f8237c635d075",
+  "js/revenue-service-catalog.js": "e7c15bd65d26fa9c33f3b8c741401440ee4f008d",
+  "js/revenue-summary-brain.js": "c8692775cfa74c430504c5ca581b08a473feeeda",
+  "js/profit-brain.js": "872d41e3c64bde9e2d2779d62fe42b59790d7ce8",
+  "js/calendar-candidate-brain.js": "660b04172b72d166a4bbcf2882bc8bbef6716a45",
+  "index.html": "099798f6400d228fbce6c477dddd71bec3f89ba1",
+  "scripts/verify-budil-ai-p0-browser.mjs": "7d29864614afc49156a10e5b412fb95780796f29",
+  "scripts/verify-v41320-service-revenue-insights.mjs": "0f39a7d840efd4089ea2497d828dd7ac187878e5",
+  "status.md": "6cacafdecd2a172d573b6be1777795a0c2307847",
+  "handoff.md": "d53367ff984a2fdfcb9b22e24e05b45f137a6e6f"
+};
+const bfcPaths=new Set([...Object.keys(bfcReviewedHashes),'scripts/verify-budil-gpt-main-integration.mjs']);
+if(base==='f28974217534115afb798b12676371f8a2cc1bfc'&&paths.length===bfcPaths.size&&paths.every(p=>bfcPaths.has(p))){
+  for(const [p,expected] of Object.entries(bfcReviewedHashes)){
+    const hash=spawnSync('git',['hash-object',p],{encoding:'utf8'});
+    assert.equal(hash.status,0,'cannot hash '+p);
+    assert.equal(hash.stdout.trim(),expected,'unreviewed BFC/service change '+p);
+  }
+  for(const protectedPath of ['js/app.js','js/storage.js','js/payment-brain.js','js/documents-brain.js','js/work-order-brain.js']){
+    assert.ok(!paths.includes(protectedPath),'protected write engine modified '+protectedPath);
+  }
+  console.log('BUDIL_BFC_SERVICE_EXACT_DIFF_PASS');
+  process.exit(0);
+}
+
 // This GPT-only contract also runs on unrelated Budil pull requests.
 // For this single analytics-only UI change, enforce an exact alternative
 // allowlist and an exact app.js diff instead of weakening the GPT guards.

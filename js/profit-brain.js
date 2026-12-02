@@ -19,7 +19,7 @@ const ProfitBrain = {
 
   SOURCE_GROUPS: [
     '直受け', 'LINE', 'くらしのマーケット', 'Google広告', 'Googleビジネスプロフィール',
-    'コープ', 'ヤマダ', '紹介', 'その他'
+    'コープ', 'ヤマダ', '紹介', 'BFC経由', 'その他'
   ],
 
   SERVICES: [
@@ -140,6 +140,7 @@ const ProfitBrain = {
       '法人': 'その他'
     };
     if (map[s]) return map[s];
+    if (/^BFC(?:\s*経由)?$/i.test(s)) return 'BFC経由';
     if (/コープ/i.test(s)) return 'コープ';
     if (/ヤマダ/i.test(s)) return 'ヤマダ';
     return this.SOURCE_GROUPS.includes(s) ? s : 'その他';
@@ -228,16 +229,19 @@ const ProfitBrain = {
         marginUnset: false
       };
     }
-    const grossProfit = revenueAmount - exp;
+    // BFC has no fixed rate: do not count its unknown share as 100%.
+    const bfcRateUnset = typeof RevenueBrain !== 'undefined' && RevenueBrain.normalizeRevenueSource(RevenueBrain.resolveRecordSourceText(revenue)) === 'bfc';
+    const marginProfit = bfcRateUnset ? 0 : revenueAmount;
+    const grossProfit = marginProfit - exp;
     const expenseAdjustedGrossRate = revenueAmount > 0 ? (grossProfit / revenueAmount) * 100 : 0;
     return {
-      marginProfit: revenueAmount,
+      marginProfit,
       deductionAmount: 0,
       grossProfit,
       grossRate: expenseAdjustedGrossRate,
       expenseAdjustedGrossRate,
       marginRate: null,
-      marginUnset: revenueAmount > 0 && exp <= 0
+      marginUnset: revenueAmount > 0 && (bfcRateUnset || exp <= 0)
     };
   },
 
@@ -250,14 +254,15 @@ const ProfitBrain = {
         grossMarginRate: workOrder && workOrder.grossMarginRate
       })
       : null;
+    const bfcRateUnset = rate == null && typeof RevenueBrain !== 'undefined' && RevenueBrain.normalizeRevenueSource(workOrder && workOrder.source) === 'bfc';
     let marginProfit;
     let forecastProfit;
     if (rate != null) {
       marginProfit = RevenueBrain.computeMarginProfit(estimate, rate);
       forecastProfit = marginProfit - exp;
     } else {
-      marginProfit = estimate;
-      forecastProfit = estimate - exp;
+      marginProfit = bfcRateUnset ? 0 : estimate;
+      forecastProfit = marginProfit - exp;
     }
     if (estimate > 0) forecastProfit = Math.min(forecastProfit, marginProfit);
     return {
@@ -265,7 +270,7 @@ const ProfitBrain = {
       deductionAmount: rate != null ? Math.max(0, estimate - marginProfit) : 0,
       forecastProfit,
       marginRate: rate,
-      marginUnset: estimate > 0 && rate == null && exp <= 0
+      marginUnset: estimate > 0 && rate == null && (bfcRateUnset || exp <= 0)
     };
   },
 
@@ -460,7 +465,7 @@ const ProfitBrain = {
         ? WorkOrderBrain.getPlannedExpenseTotal(w)
         : (Number(w && w.plannedExpenseTotal) || 0);
       const woResult = this.computeWorkOrderForecastProfit(w, plannedExp);
-      if (woResult.marginUnset && monthGrossRate > 0) {
+      if (woResult.marginUnset && monthGrossRate > 0 && !(typeof RevenueBrain !== 'undefined' && RevenueBrain.normalizeRevenueSource(w.source) === 'bfc')) {
         const est = this.getWorkOrderEstimateAmount(w);
         return n + Math.max(0, Math.round(est * monthGrossRate / 100) - plannedExp);
       }
