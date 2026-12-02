@@ -42,6 +42,7 @@ const RevenueServiceCatalog = (() => {
       ['floor-strip','床剥離・ワックス'],
       ['commercial-store','店舗・事務所清掃'],
       ['commercial-kitchen','厨房清掃'],
+      ['commercial-refrigerator','業務用冷蔵庫クリーニング'],
       ['commercial-facility','施設清掃']
     ]},
     {id:'electrical',name:'電気工事・照明',items:[
@@ -171,6 +172,7 @@ const RevenueServiceCatalog = (() => {
     else if(has(text,/新築|竣工|引渡前/)&&has(text,cleaning))add('house-newbuild');
     else if(has(text,/ハウスクリーニング|住宅内清掃/))add('house-general');
     if(has(text,/厨房清掃|厨房クリーニング/))add('commercial-kitchen');
+    if(has(text,/業務用冷蔵庫|業務用冷凍冷蔵庫|業務用冷凍庫|コールドテーブル|厨房冷蔵庫/)&&has(text,cleaning))add('commercial-refrigerator');
     if(has(text,/店舗清掃|事務所清掃/))add('commercial-store');
     if(has(text,/施設清掃|施設内清掃/))add('commercial-facility');
     if(has(text,/電子レンジ/)&&has(text,/販売|納品|購入|商品/))add('appliance-microwave-sale');

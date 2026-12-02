@@ -2259,7 +2259,7 @@
                 <div class="form-group">
                   <label for="revenue-gross-margin-rate">粗利率（%）</label>
                   <input type="number" id="revenue-gross-margin-rate" min="0" max="100" step="1" placeholder="依頼元から自動入力">
-                  <small class="field-hint">ヤマダ60%、くらしのマーケット80%、LP100%、直受け100%。手入力した値は保持します。</small>
+                  <small class="field-hint">ヤマダ60%、くらしのマーケット80%、LP100%、直受け100%。BFC経由は案件ごとに80%または100%を手入力。手入力した値は保持します。</small>
                 </div>
               </div>
               <div class="form-row form-row-2">
@@ -3976,7 +3976,7 @@
           </div>
           <div class="form-group">
             <label for="work-completion-gross-rate">粗利率（%）</label>
-            <input type="number" id="work-completion-gross-rate" min="0" max="100" step="1" placeholder="任意">
+            <input type="number" id="work-completion-gross-rate" min="0" max="100" step="1" placeholder="任意（BFCは80または100）">
           </div>
         </div>
         <div class="form-row form-row-2">
@@ -4342,19 +4342,19 @@
   <script src="js/sales-brain.js?v=4.13.20"></script>
   <script src="js/management-brain.js?v=4.13.20"></script>
   <script src="js/payment-brain.js?v=4.13.20"></script>
-  <script src="js/revenue-brain.js?v=20261113-unimat1"></script>
-  <script src="js/revenue-summary-brain.js?v=4.13.20"></script>
-  <script src="js/revenue-service-catalog.js?v=20261130classification2"></script>
+  <script src="js/revenue-brain.js?v=20261113-unimat1-bfc-20261202"></script>
+  <script src="js/revenue-summary-brain.js?v=4.13.20-bfc-20261202"></script>
+  <script src="js/revenue-service-catalog.js?v=20261130classification2-bfc-20261202"></script>
   <script src="js/revenue-service-analysis.js?v=20261130catalog1"></script>
-  <script src="js/reception-brain.js?v=20261113-unimat1"></script>
+  <script src="js/reception-brain.js?v=20261113-unimat1-bfc-20261202"></script>
   <script src="js/map-brain.js?v=4.13.20"></script>
-  <script src="js/calendar-candidate-brain.js?v=4.13.20-classification-20261130"></script>
+  <script src="js/calendar-candidate-brain.js?v=4.13.20-classification-20261130-bfc-20261202"></script>
   <script src="js/external-check-brain.js?v=4.13.20"></script>
   <script src="js/action-brain.js?v=4.13.20"></script>
   <script src="js/work-order-brain.js?v=4.13.20"></script>
   <script src="js/follow-up-brain.js?v=4.13.20"></script>
   <script src="js/work-completion-brain.js?v=4.13.20-classification-20261130"></script>
-  <script src="js/profit-brain.js?v=4.13.20"></script>
+  <script src="js/profit-brain.js?v=4.13.20-bfc-20261202"></script>
   <script src="js/analytics-brain.js?v=4.13.20"></script>
   <script src="js/ad-bridge.js?v=4.13.20"></script>
   <script src="js/monthly-results-brain.js?v=4.13.20"></script>

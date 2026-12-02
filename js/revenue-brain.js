@@ -7,7 +7,7 @@ const RevenueBrain = {
     '洗濯機クリーニング', 'レンジフード', 'キッチン', '浴室', '法人案件', 'その他'
   ],
   SOURCES: [
-    'LP', '直受け', '110番', 'くらしのマーケット', 'ヤマダ', 'コープ', 'ユニマット', 'その他'
+    'LP', '直受け', '110番', 'くらしのマーケット', 'ヤマダ', 'コープ', 'ユニマット', 'BFC経由', 'その他'
   ],
 
   DEFAULT_GROSS_MARGIN_RATES: {
@@ -24,6 +24,7 @@ const RevenueBrain = {
     const s = String(sourceText || '').trim();
     if (!s || /^(未設定|不明|判定不能)$/.test(s)) return 'unknown';
     if (s === 'その他') return 'unknown';
+    if (/^BFC(?:\s*経由)?$/i.test(s)) return 'bfc';
     if (s === 'LP') return 'direct';
     if (s === '110番') return 'coop';
     if (s === 'くらしのマーケット') return 'market';
@@ -51,6 +52,7 @@ const RevenueBrain = {
       yamada: 60,
       unimat: 100
     };
+    if (category === 'bfc') return { rate: 0, reviewRequired: true, category };
     if (category === 'unknown') {
       return { rate: 0, reviewRequired: true, category: 'unknown' };
     }
@@ -95,6 +97,7 @@ const RevenueBrain = {
     const s = String(source || '').trim();
     if (!s || s === '不明') return 'その他';
     if (this.SOURCES.includes(s)) return s;
+    if (this.normalizeRevenueSource(s) === 'bfc') return 'BFC経由';
     if (/ユニマット/.test(s)) return 'ユニマット';
     if (/ヤマダ電機|ヤマダ|YAMADA/i.test(s)) return 'ヤマダ';
     if (/コープ|生協|\bcoop\b|COOP/i.test(s)) return 'コープ';
@@ -622,9 +625,13 @@ const RevenueBrain = {
     const confirmedFeeAmount = confirmedRevenue - confirmedGrossProfit;
     const scheduledFeeAmount = scheduledRevenue - scheduledGrossProfit;
     const totalFeeAmount = confirmedFeeAmount + scheduledFeeAmount;
+    const requiresRateReview = item => {
+      const sourceRate = this.getSourceProfitRate(this.resolveRecordSourceText(item));
+      return sourceRate.category === 'bfc' ? this.resolveGrossMarginRate(item) == null : sourceRate.reviewRequired;
+    };
     const profitReviewRequiredRevenue = [
-      ...confirmedList.filter(r => this.getSourceProfitRate(this.resolveRecordSourceText(r)).reviewRequired),
-      ...plannedWorkOrders.filter(w => this.getSourceProfitRate(this.resolveRecordSourceText(w)).reviewRequired)
+      ...confirmedList.filter(requiresRateReview),
+      ...plannedWorkOrders.filter(requiresRateReview)
     ].reduce((sum, item) => sum + Number(item.amount || this.getWorkOrderPlannedAmount(item) || 0), 0);
 
     const confirmedProfit = confirmedGrossProfit - monthExpense;

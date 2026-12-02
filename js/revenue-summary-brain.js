@@ -18,6 +18,8 @@ const RevenueSummaryBrain = {
     'くらしのマーケット': 'くらしのマーケット',
     'ヤマダ': 'ヤマダ',
     'コープ': 'コープ',
+    'BFC': 'BFC経由',
+    'BFC経由': 'BFC経由',
     'LINE': 'LINE',
     'Airリザーブ': 'Airリザーブ',
     '紹介直': '紹介直'
