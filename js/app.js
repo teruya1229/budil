@@ -20222,6 +20222,30 @@
     const wrap = document.getElementById('revenue-mark-won-wrap');
     if (wrap) wrap.classList.toggle('hidden', !leadId);
     toggleRevenueOpenLeadButton();
+    refreshRevenueCustomerHistory();
+  }
+
+  // Keep the historical context visible in the same revenue edit form.
+  // Read the saved record, not uncommitted form edits. Never write revenue data.
+  function refreshRevenueCustomerHistory() {
+    const panel = document.getElementById('revenue-customer-history');
+    if (!panel) return;
+    panel.replaceChildren();
+    panel.classList.add('hidden');
+    const editId = document.getElementById('revenue-edit-id')?.value || '';
+    if (!editId) return;
+    try {
+      const record = Storage.getRevenueRecords().find(r => r && String(r.id) === editId);
+      if (!record) return;
+      RevenueCustomerHistory.render(panel, record, {
+        leads: Storage.getLeads(), workOrders: Storage.getWorkOrders(),
+        intakes: Storage.getReceptionIntakes()
+      }, leadId => openCustomerMemoEditModal(leadId, { onSaved: refreshRevenueCustomerHistory }));
+    } catch (err) {
+      panel.classList.remove('hidden');
+      panel.textContent = '顧客・現場情報の読み取りに失敗しました。売上データは変更していません。';
+      console.error('[Budil] revenue customer history read failed', err);
+    }
   }
 
   function toggleRevenueOpenLeadButton() {

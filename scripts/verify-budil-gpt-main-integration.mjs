@@ -232,6 +232,35 @@ if(paths.length===revenueUiPaths.size&&paths.every(path=>revenueUiPaths.has(path
   console.log('BUDIL_REVENUE_UI_ONLY_INTEGRATION_PASS: only reviewed service classification changes; protected write engines unchanged');
   process.exit(0);
 }
+// Owner-approved 2026-12-09 revenue history UI: exact reviewed source blobs only.
+// Keep the normal integration checks below; this is not a general app.js exemption.
+const revenueHistoryReviewedHashes={
+  'js/app.js':'49bb708636457194268e8f1bab89e1462c627437',
+  'index.html':'b31994a8cabea706a3d7a49771ea8d0ae4178dc3',
+  'js/revenue-customer-history.js':'488b38e156b40dddc6809beee04da5c6d879b0e6'
+};
+const revenueHistoryPaths=new Set([...Object.keys(revenueHistoryReviewedHashes),'scripts/verify-budil-gpt-main-integration.mjs']);
+const revenueHistoryExact=base==='006ac5600529acb755dc8182fe7b6195e4413f93'
+  &&paths.length===revenueHistoryPaths.size&&paths.every(p=>revenueHistoryPaths.has(p));
+if(revenueHistoryExact){
+  for(const [p,expected] of Object.entries(revenueHistoryReviewedHashes)){
+    const hash=spawnSync('git',['hash-object',p],{encoding:'utf8'});
+    assert.equal(hash.status,0,'cannot hash '+p);
+    assert.equal(hash.stdout.trim(),expected,'unreviewed revenue history code '+p);
+  }
+  const source=readFileSync('js/revenue-customer-history.js','utf8');
+  assert.ok(!/\b(?:fetch|XMLHttpRequest|WebSocket|sendBeacon)\s*\(|\b(?:localStorage|sessionStorage)\b|Storage\.(?:save|add|update|delete|remove|clear)/.test(source),
+    'revenue history module must not use network or mutate storage');
+  const historyPatch=spawnSync('git',['diff','--unified=0',base,'HEAD','--','js/app.js'],{encoding:'utf8'});
+  assert.equal(historyPatch.status,0,'history UI diff unavailable');
+  assert.ok(!/^-(?!-{2})/m.test(historyPatch.stdout),'existing app code removed');
+  assert.ok(!/^\+.*\bStorage\.(?:save|add|update|delete|remove|clear)\w*\(/m.test(historyPatch.stdout),'new business mutation forbidden');
+  const markup=readFileSync('index.html','utf8');
+  assert.equal(markup.split('id="revenue-customer-history"').length-1,1,'history panel missing or duplicated');
+  assert.ok(markup.indexOf('src="js/revenue-customer-history.js?')>=0
+    &&markup.indexOf('src="js/revenue-customer-history.js?')<markup.indexOf('src="js/app.js?'),'history module load order');
+  console.log('BUDIL_REVENUE_HISTORY_EXACT_DIFF_PASS');
+}
 const allowed=new Set([
   ".github/workflows/audit-prime-source-regression.yml",
   ".github/workflows/budil-gpt-real-chat.yml",
@@ -315,14 +344,14 @@ const allowed=new Set([
 ]);
 assert.ok(paths.length>0,'unexpected empty integration diff');
 for(const p of paths) {
-  assert.ok(allowed.has(p),'Unexpected code change '+p);
+  assert.ok(allowed.has(p)||(revenueHistoryExact&&Object.hasOwn(revenueHistoryReviewedHashes,p)),'Unexpected code change '+p);
   assert.ok(!/(?:^|\/)(?:\.env|private|secrets?|credentials?|tokens?)(?:\/|\.|$)/i.test(p),
     'Unsafe path in source diff '+p);
 }
 for(const p of [
   'js/app.js','js/storage.js','js/documents-brain.js',
   'js/payment-brain.js','js/revenue-brain.js','js/work-order-brain.js'
-]) assert.ok(!paths.includes(p),'Protected business code changed '+p);
+]) assert.ok(!paths.includes(p)||(revenueHistoryExact&&p==='js/app.js'),'Protected business code changed '+p);
 const html=readFileSync('index.html','utf8');
 const ui=readFileSync('js/budil-gpt-offline-ui.js','utf8');
 const cloud=readFileSync('js/budil-cloud.js','utf8');
