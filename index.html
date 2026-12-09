@@ -2203,6 +2203,7 @@
             <p id="revenue-form-intake-note" class="field-hint hidden"></p>
             <form id="revenue-form">
               <input type="hidden" id="revenue-edit-id">
+              <section class="customer-asset-ref hidden" id="revenue-customer-history" aria-label="顧客タイプ・現場メモ" style="margin:0 0 16px; overflow-wrap:anywhere"></section>
               <div class="form-row form-row-2">
                 <div class="form-group">
                   <label for="revenue-work-date">作業日 *</label>
@@ -2333,8 +2334,8 @@
                 </div>
               </div>
               <div class="form-group">
-                <label for="revenue-memo">メモ</label>
-                <input type="text" id="revenue-memo" placeholder="任意">
+                <label for="revenue-memo">売上メモ（当時）</label>
+                <textarea id="revenue-memo" rows="3" placeholder="任意"></textarea>
               </div>
               <div class="revenue-inline-expense-block" id="revenue-inline-expense-block">
                 <h3 class="revenue-inline-expense-title">この売上の経費（任意）</h3>
@@ -4365,7 +4366,8 @@
   <script src="js/data-backup.js?v=4.13.20"></script>
   <script src="js/budil-cloud.js?v=20261126invoiceai1"></script>
   <script src="js/budil-cloud-restore.js?v=20261106restore1"></script>
-  <script src="js/app.js?v=4.13.20-classification-20261130"></script>
+  <script src="js/revenue-customer-history.js?v=20261209-history1"></script>
+  <script src="js/app.js?v=4.13.20-classification-20261130-history1"></script>
   <script src="js/unimat-tax-ui.js?v=20261113vat1"></script>
   <script src="js/customer-resolve-entrypoint.js?v=20261106a"></script>
   <script src="js/budil-gpt-readonly.js?v=20261112workdate1"></script>
