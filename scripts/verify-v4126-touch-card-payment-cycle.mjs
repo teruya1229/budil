@@ -130,8 +130,8 @@ const PaymentBrain = runInContext('PaymentBrain', ctx);
 const RevenueBrain = runInContext('RevenueBrain', ctx);
 
 assert(PaymentBrain.PAYMENT_METHOD_LABELS.card_touch === TOUCH_LABEL, 'card_touch label map');
-assert(PaymentBrain.getPaymentCycleLabel('card_touch') === '5日払い', 'card_touch cycle label');
-assert(PaymentBrain.getPaymentCycleLabel('touch_payment') === '5日払い', 'legacy touch_payment cycle label');
+assert(PaymentBrain.getPaymentCycleLabel('card_touch') === 'Airペイ 月3回（原則5日・15日・25日、休業日調整あり。日程未掲載時は要確認）', 'card_touch cycle label');
+assert(PaymentBrain.getPaymentCycleLabel('touch_payment') === 'Airペイ 月3回（原則5日・15日・25日、休業日調整あり。日程未掲載時は要確認）', 'legacy touch_payment cycle label');
 assert(PaymentBrain.getPaymentCycleLabel('cash') === '作業当日集金', 'cash cycle label');
 assert(PaymentBrain.getPaymentCycleLabel('bank_transfer') === '入金確認が必要', 'bank_transfer cycle label');
 assert(PaymentBrain.getPaymentCycleLabel('curama_online_card') === '毎月1日出金（祝日等は翌営業日）', 'curama online card cycle');
@@ -146,8 +146,29 @@ assert(RevenueBrain.isCuramaDeferredPayment('curama_deferred'), 'curama_deferred
 assert(!RevenueBrain.isCuramaOnlineCardPayment('card_touch'), 'card_touch must not match online card');
 assert(!RevenueBrain.isCuramaDeferredPayment('card_touch'), 'card_touch must not match deferred');
 
+for (const method of ['card_touch', 'touch_payment']) {
+  for (const [date, expected] of [["2026-04-20","2026-05-08"],
+    ["2026-04-29","2026-05-08"],
+    ["2026-11-20","2026-12-07"],
+    ["2026-11-29","2026-12-07"],
+    ["2026-11-30","2026-12-15"],
+    ["2026-12-09","2026-12-15"],
+    ["2026-12-10","2026-12-25"],
+    ["2026-12-19","2026-12-25"],
+    ["2026-12-20","2027-01-06"],
+    ["2026-12-30","2027-01-06"],
+    ["2026-12-31","2027-01-15"],
+    ["2027-01-09","2027-01-15"],
+    ["2027-04-20","2027-05-10"],
+    ["2027-04-29","2027-05-10"],
+    ["2027-12-10","2027-12-27"],
+    ["2027-12-19","2027-12-27"],
+    ["2027-12-20",""]]) {
+    assert(PaymentBrain.calculateExpectedPaymentDate(method, date) === expected, method + ' ' + date);
+  }
+}
 const touchNote = PaymentBrain.getPaymentCycleNote('card_touch');
-assert(touchNote.includes('5日払い'), 'touch card note should mention 5日払い');
+assert(touchNote.includes('Airペイ 月3回（原則5日・15日・25日、休業日調整あり。日程未掲載時は要確認）'), 'touch card note should mention Airペイ 月3回（原則5日・15日・25日、休業日調整あり。日程未掲載時は要確認）');
 assert(touchNote.includes('入金確認はユーザーが行います'), 'touch card note should mention manual confirm');
 
 const normalized = PaymentBrain.normalizeRevenuePayment({

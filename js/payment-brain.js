@@ -37,8 +37,8 @@ const PaymentBrain = {
   PAYMENT_METHOD_RULE_LABELS: {
     cash: '当日入金済み',
     bank_transfer: '月末締翌月末日払',
-    card_touch: '毎月5日払（1〜4日は当月5日、5日以降は翌月5日）',
-    touch_payment: '毎月5日払（1〜4日は当月5日、5日以降は翌月5日）',
+    card_touch: 'Airペイ月3回（9日・19日・月末前日締め。未掲載分は要確認）',
+    touch_payment: 'Airペイ月3回（9日・19日・月末前日締め。未掲載分は要確認）',
     online_payment: '月末締翌月末日払',
     square_card: '毎週水曜締・同週金曜払',
     kurashi_deferred: '月末締め・翌月末払い',
@@ -53,8 +53,8 @@ const PaymentBrain = {
   PAYMENT_CYCLE_LABELS: {
     cash: '作業当日集金',
     bank_transfer: '入金確認が必要',
-    card_touch: '5日払い',
-    touch_payment: '5日払い',
+    card_touch: 'Airペイ 月3回（原則5日・15日・25日、休業日調整あり。日程未掲載時は要確認）',
+    touch_payment: 'Airペイ 月3回（原則5日・15日・25日、休業日調整あり。日程未掲載時は要確認）',
     curama_online_card: '毎月1日出金（祝日等は翌営業日）',
     kurashi_card: '毎月1日出金（祝日等は翌営業日）',
     curama_deferred: '月末締め・翌月末払い',
@@ -164,8 +164,40 @@ const PaymentBrain = {
       return this.nextMonthEndISO(iso);
     }
     if (method === 'card_touch' || method === 'touch_payment') {
-      const targetMonth = day <= 4 ? month : month + 1;
-      return this.toISODate(new Date(year, targetMonth, 5, 12, 0, 0, 0));
+      // https://airregi.jp/payment/transfer_calendar/others/
+      // Each row covers prior month-end through 9th, 10–19, 20 through penultimate day.
+      // Append published dates only. Dec 20–30, 2027 is still TBD.
+      const payouts = {
+        202601: ['2026-01-15', '2026-01-26', '2026-02-05'],
+        202602: ['2026-02-16', '2026-02-26', '2026-03-05'],
+        202603: ['2026-03-16', '2026-03-25', '2026-04-06'],
+        202604: ['2026-04-15', '2026-04-27', '2026-05-08'],
+        202605: ['2026-05-15', '2026-05-25', '2026-06-05'],
+        202606: ['2026-06-15', '2026-06-25', '2026-07-06'],
+        202607: ['2026-07-15', '2026-07-27', '2026-08-05'],
+        202608: ['2026-08-17', '2026-08-25', '2026-09-07'],
+        202609: ['2026-09-15', '2026-09-28', '2026-10-05'],
+        202610: ['2026-10-15', '2026-10-26', '2026-11-05'],
+        202611: ['2026-11-16', '2026-11-26', '2026-12-07'],
+        202612: ['2026-12-15', '2026-12-25', '2027-01-06'],
+        202701: ['2027-01-15', '2027-01-25', '2027-02-05'],
+        202702: ['2027-02-16', '2027-02-25', '2027-03-05'],
+        202703: ['2027-03-15', '2027-03-25', '2027-04-05'],
+        202704: ['2027-04-15', '2027-04-26', '2027-05-10'],
+        202705: ['2027-05-17', '2027-05-25', '2027-06-07'],
+        202706: ['2027-06-15', '2027-06-25', '2027-07-05'],
+        202707: ['2027-07-15', '2027-07-26', '2027-08-05'],
+        202708: ['2027-08-16', '2027-08-25', '2027-09-06'],
+        202709: ['2027-09-15', '2027-09-27', '2027-10-05'],
+        202710: ['2027-10-15', '2027-10-25', '2027-11-05'],
+        202711: ['2027-11-15', '2027-11-25', '2027-12-06'],
+        202712: ['2027-12-15', '2027-12-27'],
+      };
+      const last = day === new Date(year, month + 1, 0).getDate();
+      const period = new Date(year, month + (last ? 1 : 0), 1);
+      const key = period.getFullYear() * 100 + period.getMonth() + 1;
+      const slot = last || day <= 9 ? 0 : day <= 19 ? 1 : 2;
+      return (payouts[key] || [])[slot] || '';
     }
     if (method === 'square_card') {
       const daysToFriday = weekday <= 3 ? 5 - weekday : 12 - weekday;
@@ -222,7 +254,7 @@ const PaymentBrain = {
       ? RevenueBrain.getPaymentMethodLabel(paymentMethod)
       : (this.PAYMENT_METHOD_LABELS[paymentMethod] || m);
     const needsManualConfirm = [
-      '5日払い',
+      'Airペイ 月3回（原則5日・15日・25日、休業日調整あり。日程未掲載時は要確認）',
       '毎月1日出金（祝日等は翌営業日）',
       '月末締め・翌月末払い',
       '入金確認が必要'
